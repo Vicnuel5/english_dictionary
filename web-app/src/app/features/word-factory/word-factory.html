@@ -1,0 +1,87 @@
+@if (wordLoading()) {
+  <section class="card">
+    <h1 class="title">{{ isEditing() ? 'Edit word' : 'Add word' }}</h1>
+    <p class="subtitle">Loading word...</p>
+  </section>
+} @else if (loadError()) {
+  <section class="card">
+    <h1 class="title">{{ isEditing() ? 'Edit word' : 'Word factory' }}</h1>
+    <p class="subtitle">The word could not be loaded.</p>
+    <button class="secondary" type="button" (click)="goToSearch()">Back to search</button>
+  </section>
+} @else {
+  <form class="card" (submit)="saveWord($event)">
+    <h1 class="title">{{ isEditing() ? 'Edit word' : 'Add word' }}</h1>
+    <p class="subtitle">Enter the word, its translation and word type.</p>
+
+    <div class="field-row">
+      <div class="field field--word">
+        <label class="sr-only" for="word">English word</label>
+        <input
+          id="word"
+          name="word"
+          class="input"
+          type="text"
+          placeholder="Word in English"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          [value]="word()"
+          (input)="onWordInput($event)"
+        />
+      </div>
+
+      <div class="field field--type">
+        <label class="sr-only" for="wordType">Word type</label>
+        <select
+          id="wordType"
+          name="wordType"
+          class="input select"
+          required
+          [disabled]="typesLoading() || wordTypes().length === 0"
+          (change)="onWordTypeChange($event)"
+        >
+          <option value="" disabled hidden [selected]="wordTypeId() === null">
+            {{ typesLoading() ? 'Loading...' : 'Word type' }}
+          </option>
+          @for (wordType of wordTypes(); track wordType.id) {
+            <option [value]="wordType.id" [selected]="wordType.id === wordTypeId()">
+              {{ wordType.wordType }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="sr-only" for="translation">Translation</label>
+      <input
+        id="translation"
+        name="translation"
+        class="input"
+        type="text"
+        placeholder="Translation in Spanish"
+        autocomplete="off"
+        required
+        [value]="translation()"
+        (input)="onTranslationInput($event)"
+      />
+    </div>
+
+    <div class="actions">
+      <button
+        class="submit"
+        type="submit"
+        [disabled]="saving() || typesLoading() || wordTypes().length === 0"
+      >
+        Save
+      </button>
+      @if (isEditing()) {
+        <button class="secondary" type="button" [disabled]="saving()" (click)="goToSearch()">
+          Cancel
+        </button>
+      }
+    </div>
+  </form>
+}

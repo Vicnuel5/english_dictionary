@@ -168,7 +168,7 @@
 }
 
 .results td {
-  padding: 0.875rem 1rem;
+  padding: 0.5rem 1rem;
   text-align: left;
   color: #202124;
   border-bottom: 1px solid #f1f3f4;
@@ -188,38 +188,56 @@
 }
 
 .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
   color: #1a73e8;
   background: none;
   border: 0;
+  border-radius: 50%;
   cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
 }
 
 .action:hover {
-  text-decoration: underline;
+  background: rgba(26, 115, 232, 0.08);
 }
 
 .action:focus-visible {
-  outline: 2px solid rgba(26, 115, 232, 0.4);
+  outline: 3px solid rgba(26, 115, 232, 0.4);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
 .action--danger {
   color: #d93025;
 }
 
+.action--danger:hover {
+  background: rgba(217, 48, 37, 0.08);
+}
+
+.action--danger:focus-visible {
+  outline-color: rgba(217, 48, 37, 0.4);
+}
+
 .action:disabled {
   color: #9aa0a6;
+  background: none;
   cursor: not-allowed;
-  text-decoration: none;
 }
 
 .action + .action {
-  margin-left: 1rem;
+  margin-left: 0.25rem;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  pointer-events: none;
 }
 
 .hint,

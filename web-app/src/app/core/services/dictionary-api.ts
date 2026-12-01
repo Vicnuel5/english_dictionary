@@ -18,8 +18,12 @@ export class DictionaryApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api';
 
-  addWord(request: WordRequestDTO): Observable<void> {
+  createWord(request: WordRequestDTO): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/words`, request);
+  }
+
+  getWord(id: number): Observable<DictionaryEntry> {
+    return this.http.get<DictionaryEntry>(`${this.baseUrl}/words/${id}`);
   }
 
   searchWords(

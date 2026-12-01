@@ -51,6 +51,12 @@ describe('WordTypes', () => {
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('noun');
     expect(rows[1].textContent).toContain('verb');
+    const firstRowActions = rows[0].querySelectorAll<HTMLButtonElement>('.action');
+    expect(firstRowActions.length).toBe(2);
+    expect(firstRowActions[0].getAttribute('aria-label')).toBe('Edit noun');
+    expect(firstRowActions[0].querySelector('svg')).toBeTruthy();
+    expect(firstRowActions[1].getAttribute('aria-label')).toBe('Delete noun');
+    expect(firstRowActions[1].querySelector('svg')).toBeTruthy();
   });
 
   it('should show an empty state when there are no word types', async () => {

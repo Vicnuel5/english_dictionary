@@ -1,9 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Pagination } from '../../core/components/pagination/pagination';
 import { DictionaryEntry } from '../../core/models/dictionary-entry';
-import { WordRequestDTO } from '../../core/models/word-request-dto';
-import { WordType } from '../../core/models/word-type';
 import { DictionaryApi } from '../../core/services/dictionary-api';
 import { NotificationService } from '../../core/services/notification';
 
@@ -16,6 +15,7 @@ import { NotificationService } from '../../core/services/notification';
 export class Search implements OnInit {
   private readonly api = inject(DictionaryApi);
   private readonly notificationService = inject(NotificationService);
+  private readonly router = inject(Router);
 
   protected readonly query = signal('');
   protected readonly submittedQuery = signal('');
@@ -27,14 +27,6 @@ export class Search implements OnInit {
   protected readonly pageSize = signal(20);
   protected readonly totalElements = signal(0);
 
-  protected readonly wordTypes = signal<WordType[]>([]);
-  protected readonly typesLoading = signal(false);
-
-  protected readonly editingId = signal<number | null>(null);
-  protected readonly editWord = signal('');
-  protected readonly editTranslation = signal('');
-  protected readonly editWordTypeId = signal<number | null>(null);
-  protected readonly updating = signal(false);
   protected readonly deletingId = signal<number | null>(null);
 
   ngOnInit(): void {
@@ -74,92 +66,16 @@ export class Search implements OnInit {
     this.executeSearch(this.submittedQuery(), 0);
   }
 
-  protected startEdit(entry: DictionaryEntry): void {
-    if (this.updating() || this.deletingId() !== null) {
+  protected editWord(entry: DictionaryEntry): void {
+    if (this.deletingId() !== null) {
       return;
     }
 
-    this.editingId.set(entry.id);
-    this.editWord.set(entry.word);
-    this.editTranslation.set(entry.translation);
-    this.editWordTypeId.set(entry.wordTypeId);
-
-    if (!this.wordTypes().length && !this.typesLoading()) {
-      this.loadWordTypes();
-    }
-  }
-
-  protected cancelEdit(): void {
-    if (this.updating()) {
-      return;
-    }
-
-    this.resetEdit();
-  }
-
-  protected onEditWordInput(event: Event): void {
-    this.editWord.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onEditTranslationInput(event: Event): void {
-    this.editTranslation.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onEditWordTypeChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.editWordTypeId.set(value ? Number(value) : null);
-  }
-
-  protected saveEdit(event: Event): void {
-    event.preventDefault();
-
-    if (this.updating()) {
-      return;
-    }
-
-    const id = this.editingId();
-
-    if (id === null) {
-      return;
-    }
-
-    const word = this.editWord().trim();
-    const translation = this.editTranslation().trim();
-    const wordTypeId = this.editWordTypeId();
-
-    if (!word || !translation || wordTypeId === null) {
-      this.notificationService.error('Word, translation and word type are required.');
-      return;
-    }
-
-    const request: WordRequestDTO = { word, translation, wordTypeId };
-
-    this.updating.set(true);
-
-    this.api.updateWord(id, request).subscribe({
-      next: () => {
-        this.updating.set(false);
-        this.notificationService.success('Word updated.');
-        this.reloadCurrentPage();
-      },
-      error: (error: unknown) => {
-        this.updating.set(false);
-
-        if (error instanceof HttpErrorResponse && error.status === 404) {
-          this.notificationService.error('Word not found.');
-        } else if (error instanceof HttpErrorResponse && error.status === 400) {
-          this.notificationService.error('The selected word type is not valid.');
-        } else {
-          this.notificationService.error('Could not update the word.');
-        }
-
-        console.error('[dictionary] update word request failed:', error);
-      },
-    });
+    this.router.navigate(['/word-factory', entry.id]);
   }
 
   protected deleteWord(entry: DictionaryEntry): void {
-    if (this.updating() || this.deletingId() !== null) {
+    if (this.deletingId() !== null) {
       return;
     }
 
@@ -191,36 +107,11 @@ export class Search implements OnInit {
     });
   }
 
-  private loadWordTypes(): void {
-    this.typesLoading.set(true);
-
-    this.api.getWordTypes().subscribe({
-      next: (wordTypes) => {
-        this.wordTypes.set(wordTypes);
-        this.typesLoading.set(false);
-      },
-      error: (error: unknown) => {
-        this.wordTypes.set([]);
-        this.typesLoading.set(false);
-        this.notificationService.error('Could not load word types.');
-        console.error('[dictionary] load word types request failed:', error);
-      },
-    });
-  }
-
   private reloadCurrentPage(): void {
     this.executeSearch(this.submittedQuery(), this.page());
   }
 
-  private resetEdit(): void {
-    this.editingId.set(null);
-    this.editWord.set('');
-    this.editTranslation.set('');
-    this.editWordTypeId.set(null);
-  }
-
   private executeSearch(query: string, page: number): void {
-    this.resetEdit();
     this.submittedQuery.set(query);
     this.loading.set(true);
     this.error.set(false);

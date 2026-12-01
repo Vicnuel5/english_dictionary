@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { DictionaryEntry } from '../../core/models/dictionary-entry';
 import { PageResponse } from '../../core/models/page-response';
-import { WordType } from '../../core/models/word-type';
 import { NotificationService } from '../../core/services/notification';
 import { Search } from './search';
 
@@ -19,11 +19,6 @@ const secondPageEntries: DictionaryEntry[] = [
   { id: 5, word: 'car', translation: 'coche', wordTypeId: 1, wordType: 'noun' },
   { id: 6, word: 'house', translation: 'casa', wordTypeId: 1, wordType: 'noun' },
   { id: 7, word: 'tree', translation: 'árbol', wordTypeId: 1, wordType: 'noun' },
-];
-
-const wordTypeOptions: WordType[] = [
-  { id: 1, wordType: 'noun' },
-  { id: 2, wordType: 'verb' },
 ];
 
 function pageResponse(
@@ -48,7 +43,7 @@ describe('Search', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Search],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -115,6 +110,12 @@ describe('Search', () => {
     expect(rows[0].textContent).toContain('manzana');
     expect(rows[0].textContent).toContain('noun');
     expect(rows[1].textContent).toContain('application');
+    const firstRowActions = rows[0].querySelectorAll<HTMLButtonElement>('.action');
+    expect(firstRowActions.length).toBe(2);
+    expect(firstRowActions[0].getAttribute('aria-label')).toBe('Edit apple');
+    expect(firstRowActions[0].querySelector('svg')).toBeTruthy();
+    expect(firstRowActions[1].getAttribute('aria-label')).toBe('Delete apple');
+    expect(firstRowActions[1].querySelector('svg')).toBeTruthy();
     expect(compiled.querySelector('.summary')?.textContent).toContain('Showing 1–20 of 45');
     expect(
       Array.from(compiled.querySelectorAll<HTMLButtonElement>('.page-number')).map((button) =>
@@ -290,7 +291,7 @@ describe('Search', () => {
     expect(pageSize.value).toBe('50');
   });
 
-  it('should edit a word and reload the current page', async () => {
+  it('should navigate to the word factory when editing a word', async () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
 
@@ -301,83 +302,14 @@ describe('Search', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const compiled = fixture.nativeElement as HTMLElement;
-    const firstRow = compiled.querySelector<HTMLElement>('tbody tr')!;
 
-    firstRow.querySelector<HTMLButtonElement>('.action')!.click();
-    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('tbody tr .action')!.click();
 
-    http.expectOne('/api/word-types').flush(wordTypeOptions);
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wordInput = compiled.querySelector<HTMLInputElement>('#edit-word-1')!;
-    const translationInput = compiled.querySelector<HTMLInputElement>('#edit-translation-1')!;
-    const typeSelect = compiled.querySelector<HTMLSelectElement>('#edit-type-1')!;
-
-    expect(wordInput.value).toBe('apple');
-    expect(translationInput.value).toBe('manzana');
-    expect(typeSelect.value).toBe('1');
-
-    wordInput.value = 'apricot';
-    wordInput.dispatchEvent(new Event('input'));
-    translationInput.value = 'albaricoque';
-    translationInput.dispatchEvent(new Event('input'));
-    typeSelect.value = '2';
-    typeSelect.dispatchEvent(new Event('change'));
-
-    compiled
-      .querySelector<HTMLFormElement>('.edit-form')!
-      .dispatchEvent(new Event('submit', { cancelable: true }));
-
-    const put = http.expectOne('/api/words/1');
-
-    expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({
-      word: 'apricot',
-      translation: 'albaricoque',
-      wordTypeId: 2,
-    });
-
-    put.flush(null, { status: 204, statusText: 'No Content' });
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const reload = http.expectOne(
-      (req) =>
-        req.url === '/api/words' &&
-        req.params.get('q') === '' &&
-        req.params.get('page') === '0' &&
-        req.params.get('size') === '20',
-    );
-
-    reload.flush(
-      pageResponse(
-        [
-          {
-            id: 1,
-            word: 'apricot',
-            translation: 'albaricoque',
-            wordTypeId: 2,
-            wordType: 'verb',
-          },
-          wordEntries[1],
-        ],
-        0,
-        20,
-        45,
-      ),
-    );
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(compiled.querySelector('tbody tr')?.textContent).toContain('apricot');
-    expect(notifications.notifications()).toContainEqual(
-      expect.objectContaining({ type: 'success', message: 'Word updated.' }),
-    );
+    expect(navigate).toHaveBeenCalledWith(['/word-factory', 1]);
+    http.expectNone('/api/word-types');
   });
 
   it('should delete a word and reload the current page', async () => {
@@ -396,7 +328,7 @@ describe('Search', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const firstRow = compiled.querySelector<HTMLElement>('tbody tr')!;
 
-    firstRow.querySelectorAll<HTMLButtonElement>('.action')[1].click();
+    firstRow.querySelector<HTMLButtonElement>('.action--danger')!.click();
 
     const remove = http.expectOne('/api/words/1');
 
@@ -455,7 +387,7 @@ describe('Search', () => {
 
     const firstRow = compiled.querySelector<HTMLElement>('tbody tr')!;
 
-    firstRow.querySelectorAll<HTMLButtonElement>('.action')[1].click();
+    firstRow.querySelector<HTMLButtonElement>('.action--danger')!.click();
 
     http
       .expectOne('/api/words/3')

@@ -1,11 +1,18 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'add' },
+  { path: '', pathMatch: 'full', redirectTo: 'word-factory' },
   {
-    path: 'add',
-    title: 'Add word · English Dictionary',
-    loadComponent: () => import('./features/add-word/add-word').then((m) => m.AddWord),
+    path: 'word-factory',
+    title: 'Word factory · English Dictionary',
+    loadComponent: () =>
+      import('./features/word-factory/word-factory').then((m) => m.WordFactory),
+  },
+  {
+    path: 'word-factory/:id',
+    title: 'Edit word · English Dictionary',
+    loadComponent: () =>
+      import('./features/word-factory/word-factory').then((m) => m.WordFactory),
   },
   {
     path: 'search',
@@ -18,5 +25,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/word-types/word-types').then((m) => m.WordTypes),
   },
-  { path: '**', redirectTo: 'add' },
+  { path: 'add', redirectTo: 'word-factory' },
+  { path: '**', redirectTo: 'word-factory' },
 ];

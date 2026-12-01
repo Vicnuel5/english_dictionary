@@ -52,6 +52,11 @@ public class Service {
 				request.wordTypeId());
 	}
 
+	public DictionaryEntryDTO getWord(long id) {
+		return repository.findById(id)
+				.orElseThrow(() -> new NoSuchElementException("Word not found."));
+	}
+
 	public void deleteWord(long id) {
 		if (!repository.existsWord(id)) {
 			throw new NoSuchElementException("Word not found.");

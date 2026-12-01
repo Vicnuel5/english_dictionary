@@ -3,6 +3,7 @@ package com.example.backcore.repository;
 import com.example.backcore.dto.DictionaryEntryDTO;
 import com.example.backcore.dto.WordTypeDTO;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -46,6 +47,23 @@ public class Repository {
 						rs.getShort("word_type_id"),
 						rs.getString("word_type")))
 				.list();
+	}
+
+	public Optional<DictionaryEntryDTO> findById(long id) {
+		return jdbcClient.sql("""
+				SELECT d.id, d.word, d.translation, d.word_type_id, wt.word_type
+				FROM dictionary d
+				JOIN word_types wt ON wt.id = d.word_type_id
+				WHERE d.id = :id
+				""")
+				.param("id", id)
+				.query((rs, rowNum) -> new DictionaryEntryDTO(
+						rs.getLong("id"),
+						rs.getString("word"),
+						rs.getString("translation"),
+						rs.getShort("word_type_id"),
+						rs.getString("word_type")))
+				.optional();
 	}
 
 	public long countAll() {

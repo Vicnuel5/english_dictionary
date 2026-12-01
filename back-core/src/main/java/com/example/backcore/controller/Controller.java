@@ -50,6 +50,15 @@ public class Controller {
 		return service.searchWords(query, page, size);
 	}
 
+	@GetMapping("/words/{id}")
+	public ResponseEntity<DictionaryEntryDTO> getWord(@PathVariable long id) {
+		try {
+			return ResponseEntity.ok(service.getWord(id));
+		} catch (NoSuchElementException exception) {
+			return ResponseEntity.notFound().build();
+		}
+	}
+
 	@PostMapping("/words")
 	public ResponseEntity<Void> addWord(@RequestBody WordRequestDTO request) {
 		log.info("Word received: word='{}', translation='{}', wordTypeId='{}'",
