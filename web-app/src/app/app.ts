@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Notifications } from './core/components/notifications/notifications';
+import { AuthService } from './core/services/auth';
 
 @Component({
   selector: 'app-root',
@@ -8,4 +9,14 @@ import { Notifications } from './core/components/notifications/notifications';
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  private readonly auth = inject(AuthService);
+
+  protected get username(): string | undefined {
+    return this.auth.username;
+  }
+
+  protected logout(): void {
+    void this.auth.logout();
+  }
+}

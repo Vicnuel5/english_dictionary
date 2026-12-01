@@ -63,6 +63,37 @@
   border-bottom-color: #1a73e8;
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.account__user {
+  max-width: 12rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+  color: #5f6368;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account__logout {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #dadce0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1a73e8;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.account__logout:hover {
+  background: #f8f9fa;
+}
+
 .main {
   flex: 1;
   display: flex;
@@ -79,6 +110,10 @@
 
   .tab {
     padding: 0 0.75rem;
+  }
+
+  .account__user {
+    display: none;
   }
 
   .main {

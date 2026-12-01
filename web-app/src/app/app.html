@@ -29,6 +29,13 @@
       Word types
     </a>
   </nav>
+
+  <div class="account">
+    @if (username; as username) {
+      <span class="account__user">{{ username }}</span>
+    }
+    <button type="button" class="account__logout" (click)="logout()">Sign out</button>
+  </div>
 </header>
 
 <main class="main">
