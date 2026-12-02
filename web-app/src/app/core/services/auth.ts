@@ -34,6 +34,20 @@ export class AuthService {
     return this.keycloak.tokenParsed?.['preferred_username'] as string | undefined;
   }
 
+  get roles(): string[] {
+    const realmAccess = this.keycloak.tokenParsed?.['realm_access'] as
+      | { roles?: unknown }
+      | undefined;
+
+    return Array.isArray(realmAccess?.roles)
+      ? realmAccess.roles.filter((role): role is string => typeof role === 'string')
+      : [];
+  }
+
+  hasRole(role: string): boolean {
+    return this.roles.includes(role);
+  }
+
   async login(): Promise<void> {
     await this.keycloak.login({ redirectUri: window.location.href });
   }

@@ -2,32 +2,36 @@
   <a class="brand" routerLink="/">English Dictionary</a>
 
   <nav class="tabs" aria-label="Sections">
-    <a
-      class="tab"
-      routerLink="/word-factory"
-      routerLinkActive="tab--active"
-      ariaCurrentWhenActive="page"
-    >
-      Word factory
-    </a>
+    @if (hasRole('user')) {
+      <a
+        class="tab"
+        routerLink="/word-factory"
+        routerLinkActive="tab--active"
+        ariaCurrentWhenActive="page"
+      >
+        Word factory
+      </a>
 
-    <a
-      class="tab"
-      routerLink="/search"
-      routerLinkActive="tab--active"
-      ariaCurrentWhenActive="page"
-    >
-      Search
-    </a>
+      <a
+        class="tab"
+        routerLink="/search"
+        routerLinkActive="tab--active"
+        ariaCurrentWhenActive="page"
+      >
+        Search
+      </a>
+    }
 
-    <a
-      class="tab"
-      routerLink="/word-types"
-      routerLinkActive="tab--active"
-      ariaCurrentWhenActive="page"
-    >
-      Word types
-    </a>
+    @if (hasRole('linguist')) {
+      <a
+        class="tab"
+        routerLink="/word-types"
+        routerLinkActive="tab--active"
+        ariaCurrentWhenActive="page"
+      >
+        Word types
+      </a>
+    }
   </nav>
 
   <div class="account">

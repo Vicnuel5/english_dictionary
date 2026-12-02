@@ -16,6 +16,10 @@ export class App {
     return this.auth.username;
   }
 
+  protected hasRole(role: string): boolean {
+    return this.auth.hasRole(role);
+  }
+
   protected logout(): void {
     void this.auth.logout();
   }

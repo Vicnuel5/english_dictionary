@@ -6,6 +6,7 @@ import com.example.backcore.dto.PageResponseDTO;
 import com.example.backcore.dto.WordRequestDTO;
 import com.example.backcore.dto.WordTypeDTO;
 import com.example.backcore.dto.WordTypeRequestDTO;
+import com.example.backcore.security.CurrentUser;
 import com.example.backcore.service.Service;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -44,28 +45,33 @@ public class Controller {
 
 	@GetMapping("/words")
 	public PageResponseDTO<DictionaryEntryDTO> searchWords(
+			@CurrentUser long userId,
 			@RequestParam(name = "q", defaultValue = "") String query,
 			@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
-		return service.searchWords(query, page, size);
+		return service.searchWords(userId, query, page, size);
 	}
 
 	@GetMapping("/words/{id}")
-	public ResponseEntity<DictionaryEntryDTO> getWord(@PathVariable long id) {
+	public ResponseEntity<DictionaryEntryDTO> getWord(
+			@CurrentUser long userId,
+			@PathVariable long id) {
 		try {
-			return ResponseEntity.ok(service.getWord(id));
+			return ResponseEntity.ok(service.getWord(userId, id));
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();
 		}
 	}
 
 	@PostMapping("/words")
-	public ResponseEntity<Void> addWord(@RequestBody WordRequestDTO request) {
-		log.info("Word received: word='{}', translation='{}', wordTypeId='{}'",
-				request.word(), request.translation(), request.wordTypeId());
+	public ResponseEntity<Void> addWord(
+			@CurrentUser long userId,
+			@RequestBody WordRequestDTO request) {
+		log.info("Word received: userId='{}', word='{}', translation='{}', wordTypeId='{}'",
+				userId, request.word(), request.translation(), request.wordTypeId());
 
 		try {
-			service.addWord(request);
+			service.addWord(userId, request);
 			return ResponseEntity.noContent().build();
 		} catch (IllegalArgumentException exception) {
 			return ResponseEntity.badRequest().build();
@@ -76,13 +82,14 @@ public class Controller {
 
 	@PutMapping("/words/{id}")
 	public ResponseEntity<Void> updateWord(
+			@CurrentUser long userId,
 			@PathVariable long id,
 			@RequestBody WordRequestDTO request) {
-		log.info("Word update received: id='{}', word='{}', translation='{}', wordTypeId='{}'",
-				id, request.word(), request.translation(), request.wordTypeId());
+		log.info("Word update received: userId='{}', id='{}', word='{}', translation='{}', wordTypeId='{}'",
+				userId, id, request.word(), request.translation(), request.wordTypeId());
 
 		try {
-			service.updateWord(id, request);
+			service.updateWord(userId, id, request);
 			return ResponseEntity.noContent().build();
 		} catch (IllegalArgumentException exception) {
 			return ResponseEntity.badRequest().build();
@@ -94,11 +101,13 @@ public class Controller {
 	}
 
 	@DeleteMapping("/words/{id}")
-	public ResponseEntity<Void> deleteWord(@PathVariable long id) {
-		log.info("Word delete received: id='{}'", id);
+	public ResponseEntity<Void> deleteWord(
+			@CurrentUser long userId,
+			@PathVariable long id) {
+		log.info("Word delete received: userId='{}', id='{}'", userId, id);
 
 		try {
-			service.deleteWord(id);
+			service.deleteWord(userId, id);
 			return ResponseEntity.noContent().build();
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();

@@ -9,7 +9,10 @@ const { keycloakMock } = vi.hoisted(() => ({
     updateToken: vi.fn().mockResolvedValue(false),
     authenticated: true as boolean | undefined,
     token: 'access-token' as string | undefined,
-    tokenParsed: { preferred_username: 'alice' } as Record<string, unknown> | undefined,
+    tokenParsed: {
+      preferred_username: 'alice',
+      realm_access: { roles: ['user', 'linguist'] },
+    } as Record<string, unknown> | undefined,
   },
 }));
 
@@ -27,7 +30,10 @@ describe('AuthService', () => {
     vi.clearAllMocks();
     keycloakMock.authenticated = true;
     keycloakMock.token = 'access-token';
-    keycloakMock.tokenParsed = { preferred_username: 'alice' };
+    keycloakMock.tokenParsed = {
+      preferred_username: 'alice',
+      realm_access: { roles: ['user', 'linguist'] },
+    };
   });
 
   it('should initialize Keycloak with login-required and PKCE S256', async () => {
@@ -47,6 +53,22 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated).toBe(true);
     expect(service.username).toBe('alice');
+  });
+
+  it('should expose the Keycloak realm roles', () => {
+    const service = TestBed.inject(AuthService);
+
+    expect(service.roles).toEqual(['user', 'linguist']);
+    expect(service.hasRole('linguist')).toBe(true);
+    expect(service.hasRole('admin')).toBe(false);
+  });
+
+  it('should return no roles when the token has no realm roles', () => {
+    keycloakMock.tokenParsed = { preferred_username: 'alice' };
+    const service = TestBed.inject(AuthService);
+
+    expect(service.roles).toEqual([]);
+    expect(service.hasRole('user')).toBe(false);
   });
 
   it('should refresh the access token before returning it', async () => {

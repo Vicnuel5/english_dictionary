@@ -25,19 +25,20 @@ public class Service {
 		this.repository = repository;
 	}
 
-	public void addWord(WordRequestDTO request) {
+	public void addWord(long userId, WordRequestDTO request) {
 		validateWordRequest(request);
 
 		repository.save(
+				userId,
 				request.word().trim(),
 				request.translation().trim(),
 				request.wordTypeId());
 	}
 
-	public void updateWord(long id, WordRequestDTO request) {
+	public void updateWord(long userId, long id, WordRequestDTO request) {
 		validateWordRequest(request);
 
-		if (!repository.existsWord(id)) {
+		if (!repository.existsWord(userId, id)) {
 			throw new NoSuchElementException("Word not found.");
 		}
 
@@ -46,23 +47,24 @@ public class Service {
 		}
 
 		repository.updateWord(
+				userId,
 				id,
 				request.word().trim(),
 				request.translation().trim(),
 				request.wordTypeId());
 	}
 
-	public DictionaryEntryDTO getWord(long id) {
-		return repository.findById(id)
+	public DictionaryEntryDTO getWord(long userId, long id) {
+		return repository.findById(userId, id)
 				.orElseThrow(() -> new NoSuchElementException("Word not found."));
 	}
 
-	public void deleteWord(long id) {
-		if (!repository.existsWord(id)) {
+	public void deleteWord(long userId, long id) {
+		if (!repository.existsWord(userId, id)) {
 			throw new NoSuchElementException("Word not found.");
 		}
 
-		repository.deleteWord(id);
+		repository.deleteWord(userId, id);
 	}
 
 	private void validateWordRequest(WordRequestDTO request) {
@@ -73,21 +75,25 @@ public class Service {
 		}
 	}
 
-	public PageResponseDTO<DictionaryEntryDTO> searchWords(String query, int page, int size) {
+	public PageResponseDTO<DictionaryEntryDTO> searchWords(
+			long userId,
+			String query,
+			int page,
+			int size) {
 		int pageSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
 		int pageNumber = Math.max(page, 0);
 		String trimmedQuery = query == null ? "" : query.trim();
 
 		long totalElements = trimmedQuery.isEmpty()
-				? repository.countAll()
-				: repository.countByWordContaining(trimmedQuery);
+				? repository.countAll(userId)
+				: repository.countByWordContaining(userId, trimmedQuery);
 
 		int totalPages = (int) ((totalElements + pageSize - 1) / pageSize);
 		long offset = (long) pageNumber * pageSize;
 
 		List<DictionaryEntryDTO> content = trimmedQuery.isEmpty()
-				? repository.findAll(pageSize, offset)
-				: repository.findByWordContaining(trimmedQuery, pageSize, offset);
+				? repository.findAll(userId, pageSize, offset)
+				: repository.findByWordContaining(userId, trimmedQuery, pageSize, offset);
 
 		return new PageResponseDTO<>(content, pageNumber, pageSize, totalElements, totalPages);
 	}

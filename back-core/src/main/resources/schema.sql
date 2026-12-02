@@ -3,11 +3,21 @@ CREATE TABLE IF NOT EXISTS word_types (
     word_type VARCHAR(64) UNIQUE NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS users (
+    id BIGSERIAL PRIMARY KEY,
+    keycloak_id VARCHAR(255) NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS dictionary (
     id BIGSERIAL PRIMARY KEY,
     word TEXT NOT NULL,
     translation TEXT NOT NULL,
     word_type_id SMALLINT NOT NULL,
-    
-    FOREIGN KEY (word_type_id) REFERENCES word_types(id)
+    user_id BIGINT NOT NULL,
+
+    FOREIGN KEY (word_type_id) REFERENCES word_types(id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_dictionary_user_id
+ON dictionary(user_id);

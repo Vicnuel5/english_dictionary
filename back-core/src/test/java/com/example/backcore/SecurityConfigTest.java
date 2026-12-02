@@ -1,0 +1,161 @@
+package com.example.backcore;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.backcore.config.SecurityConfig;
+import com.example.backcore.config.WebConfig;
+import com.example.backcore.controller.Controller;
+import com.example.backcore.dto.PageResponseDTO;
+import com.example.backcore.dto.WordRequestDTO;
+import com.example.backcore.dto.WordTypeDTO;
+import com.example.backcore.service.Service;
+import com.example.backcore.service.UserService;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(Controller.class)
+@Import({ SecurityConfig.class, WebConfig.class })
+class SecurityConfigTest {
+
+	private static final SimpleGrantedAuthority USER = new SimpleGrantedAuthority("ROLE_user");
+	private static final SimpleGrantedAuthority LINGUIST = new SimpleGrantedAuthority("ROLE_linguist");
+	private static final long LOCAL_USER_ID = 42L;
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@MockitoBean
+	private Service service;
+
+	@MockitoBean
+	private UserService userService;
+
+	@MockitoBean
+	private JwtDecoder jwtDecoder;
+
+	@BeforeEach
+	void setUp() {
+		lenient().when(userService.resolveId(anyString())).thenReturn(LOCAL_USER_ID);
+	}
+
+	@Test
+	void rejectsRequestsWithoutAccessToken() throws Exception {
+		mockMvc.perform(get("/api/word-types"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(header().string("WWW-Authenticate", containsString("Bearer")));
+	}
+
+	@Test
+	void rejectsUsersWithoutRoles() throws Exception {
+		mockMvc.perform(get("/api/word-types").with(jwt()))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void allowsUsersToReadWordTypes() throws Exception {
+		when(service.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
+
+		mockMvc.perform(get("/api/word-types").with(jwt().authorities(USER)))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						[
+						  {"id": 1, "wordType": "noun"}
+						]
+						"""));
+	}
+
+	@Test
+	void allowsLinguistsToReadWordTypes() throws Exception {
+		when(service.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
+
+		mockMvc.perform(get("/api/word-types").with(jwt().authorities(LINGUIST)))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void rejectsUsersFromChangingWordTypes() throws Exception {
+		mockMvc.perform(post("/api/word-types")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"wordType\": \"noun\"}"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void allowsLinguistsToChangeWordTypes() throws Exception {
+		mockMvc.perform(post("/api/word-types")
+						.with(jwt().authorities(LINGUIST))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"wordType\": \"noun\"}"))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	void allowsUsersToAccessWordsWithTheirLocalId() throws Exception {
+		when(service.searchWords(LOCAL_USER_ID, "", 0, 20))
+				.thenReturn(new PageResponseDTO<>(List.of(), 0, 20, 0, 0));
+
+		mockMvc.perform(get("/api/words")
+						.with(jwt()
+								.jwt(jwt -> jwt.subject("keycloak-subject"))
+								.authorities(USER)))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{
+						  "content": [],
+						  "page": 0,
+						  "size": 20,
+						  "totalElements": 0,
+						  "totalPages": 0
+						}
+						"""));
+
+		verify(userService).resolveId("keycloak-subject");
+		verify(service).searchWords(LOCAL_USER_ID, "", 0, 20);
+	}
+
+	@Test
+	void passesTheLocalUserIdWhenAddingWords() throws Exception {
+		mockMvc.perform(post("/api/words")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "word": "hello",
+								  "translation": "hola",
+								  "wordTypeId": 1
+								}
+								"""))
+				.andExpect(status().isNoContent());
+
+		verify(service).addWord(eq(LOCAL_USER_ID), any(WordRequestDTO.class));
+	}
+
+	@Test
+	void rejectsLinguistsFromWords() throws Exception {
+		mockMvc.perform(get("/api/words").with(jwt().authorities(LINGUIST)))
+				.andExpect(status().isForbidden());
+	}
+
+}
