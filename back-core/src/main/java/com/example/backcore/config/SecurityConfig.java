@@ -38,10 +38,16 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 						.requestMatchers("/error").permitAll()
 						// Word factory needs the list to fill its type selector, so
-						// reading is available to both roles. Managing types is not.
+						// reading word types is available to both roles. Managing
+						// types remains a linguist-only operation.
 						.requestMatchers(HttpMethod.GET, "/api/word-types", "/api/word-types/**")
 								.hasAnyRole("user", "linguist")
 						.requestMatchers("/api/word-types", "/api/word-types/**").hasRole("linguist")
+						// Word creation/editing and search are user features.
+						.requestMatchers(
+								"/api/word-factory", "/api/word-factory/**",
+								"/api/search", "/api/search/**")
+								.hasRole("user")
 						.requestMatchers("/api/**").hasRole("user")
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth2 -> oauth2.jwt(

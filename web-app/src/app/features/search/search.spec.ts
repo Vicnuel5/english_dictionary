@@ -60,7 +60,7 @@ describe('Search', () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
 
-    const request = http.expectOne((req) => req.url === '/api/words');
+    const request = http.expectOne((req) => req.url === '/api/search');
 
     expect(request.request.params.get('q')).toBe('');
     expect(request.request.params.get('page')).toBe('0');
@@ -75,7 +75,7 @@ describe('Search', () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
 
-    http.expectOne((req) => req.url === '/api/words').flush(pageResponse([]));
+    http.expectOne((req) => req.url === '/api/search').flush(pageResponse([]));
 
     const compiled = fixture.nativeElement as HTMLElement;
 
@@ -89,7 +89,7 @@ describe('Search', () => {
 
     const request = http.expectOne(
       (req) =>
-        req.url === '/api/words' &&
+        req.url === '/api/search' &&
         req.params.get('q') === '' &&
         req.params.get('page') === '0' &&
         req.params.get('size') === '20',
@@ -129,7 +129,7 @@ describe('Search', () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
 
-    http.expectOne((req) => req.url === '/api/words').flush(pageResponse([]));
+    http.expectOne((req) => req.url === '/api/search').flush(pageResponse([]));
 
     const compiled = fixture.nativeElement as HTMLElement;
     const input = compiled.querySelector<HTMLInputElement>('#query')!;
@@ -141,7 +141,7 @@ describe('Search', () => {
 
     const request = http.expectOne(
       (req) =>
-        req.url === '/api/words' &&
+        req.url === '/api/search' &&
         req.params.get('q') === 'app' &&
         req.params.get('page') === '0' &&
         req.params.get('size') === '20',
@@ -167,7 +167,7 @@ describe('Search', () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
 
-    http.expectOne((req) => req.url === '/api/words').flush(pageResponse([]));
+    http.expectOne((req) => req.url === '/api/search').flush(pageResponse([]));
 
     const compiled = fixture.nativeElement as HTMLElement;
     const input = compiled.querySelector<HTMLInputElement>('#query')!;
@@ -178,7 +178,7 @@ describe('Search', () => {
     compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
     const request = http.expectOne(
-      (req) => req.url === '/api/words' && req.params.get('q') === 'zzz',
+      (req) => req.url === '/api/search' && req.params.get('q') === 'zzz',
     );
 
     request.flush(pageResponse([], 0, 20, 0));
@@ -194,7 +194,7 @@ describe('Search', () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
 
-    http.expectOne((req) => req.url === '/api/words').flush(pageResponse([]));
+    http.expectOne((req) => req.url === '/api/search').flush(pageResponse([]));
 
     const compiled = fixture.nativeElement as HTMLElement;
     const input = compiled.querySelector<HTMLInputElement>('#query')!;
@@ -205,7 +205,7 @@ describe('Search', () => {
     compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
     const request = http.expectOne(
-      (req) => req.url === '/api/words' && req.params.get('q') === 'house',
+      (req) => req.url === '/api/search' && req.params.get('q') === 'house',
     );
 
     request.flush('Server error', { status: 500, statusText: 'Internal Server Error' });
@@ -224,7 +224,7 @@ describe('Search', () => {
     await fixture.whenStable();
 
     http
-      .expectOne((req) => req.url === '/api/words')
+      .expectOne((req) => req.url === '/api/search')
       .flush(pageResponse(wordEntries, 0, 20, 45));
 
     fixture.detectChanges();
@@ -236,7 +236,7 @@ describe('Search', () => {
 
     const request = http.expectOne(
       (req) =>
-        req.url === '/api/words' &&
+        req.url === '/api/search' &&
         req.params.get('q') === '' &&
         req.params.get('page') === '1' &&
         req.params.get('size') === '20',
@@ -260,7 +260,7 @@ describe('Search', () => {
     await fixture.whenStable();
 
     http
-      .expectOne((req) => req.url === '/api/words')
+      .expectOne((req) => req.url === '/api/search')
       .flush(pageResponse(wordEntries, 0, 20, 45));
 
     fixture.detectChanges();
@@ -274,7 +274,7 @@ describe('Search', () => {
 
     const request = http.expectOne(
       (req) =>
-        req.url === '/api/words' &&
+        req.url === '/api/search' &&
         req.params.get('q') === '' &&
         req.params.get('page') === '0' &&
         req.params.get('size') === '50',
@@ -296,7 +296,7 @@ describe('Search', () => {
     await fixture.whenStable();
 
     http
-      .expectOne((req) => req.url === '/api/words')
+      .expectOne((req) => req.url === '/api/search')
       .flush(pageResponse(wordEntries, 0, 20, 45));
 
     fixture.detectChanges();
@@ -319,7 +319,7 @@ describe('Search', () => {
     await fixture.whenStable();
 
     http
-      .expectOne((req) => req.url === '/api/words')
+      .expectOne((req) => req.url === '/api/search')
       .flush(pageResponse(wordEntries, 0, 20, 45));
 
     fixture.detectChanges();
@@ -330,7 +330,7 @@ describe('Search', () => {
 
     firstRow.querySelector<HTMLButtonElement>('.action--danger')!.click();
 
-    const remove = http.expectOne('/api/words/1');
+    const remove = http.expectOne('/api/word-factory/1');
 
     expect(remove.request.method).toBe('DELETE');
 
@@ -341,7 +341,7 @@ describe('Search', () => {
 
     const reload = http.expectOne(
       (req) =>
-        req.url === '/api/words' &&
+        req.url === '/api/search' &&
         req.params.get('q') === '' &&
         req.params.get('page') === '0' &&
         req.params.get('size') === '20',
@@ -366,7 +366,7 @@ describe('Search', () => {
     await fixture.whenStable();
 
     http
-      .expectOne((req) => req.url === '/api/words')
+      .expectOne((req) => req.url === '/api/search')
       .flush(pageResponse(wordEntries, 0, 20, 21));
 
     fixture.detectChanges();
@@ -378,7 +378,7 @@ describe('Search', () => {
 
     http
       .expectOne(
-        (req) => req.url === '/api/words' && req.params.get('page') === '1',
+        (req) => req.url === '/api/search' && req.params.get('page') === '1',
       )
       .flush(pageResponse([secondPageEntries[0]], 1, 20, 21));
 
@@ -390,7 +390,7 @@ describe('Search', () => {
     firstRow.querySelector<HTMLButtonElement>('.action--danger')!.click();
 
     http
-      .expectOne('/api/words/3')
+      .expectOne('/api/word-factory/3')
       .flush(null, { status: 204, statusText: 'No Content' });
 
     fixture.detectChanges();
@@ -398,7 +398,7 @@ describe('Search', () => {
 
     http
       .expectOne(
-        (req) => req.url === '/api/words' && req.params.get('page') === '1',
+        (req) => req.url === '/api/search' && req.params.get('page') === '1',
       )
       .flush(pageResponse([], 1, 20, 20));
 
@@ -407,7 +407,7 @@ describe('Search', () => {
 
     http
       .expectOne(
-        (req) => req.url === '/api/words' && req.params.get('page') === '0',
+        (req) => req.url === '/api/search' && req.params.get('page') === '0',
       )
       .flush(pageResponse(wordEntries, 0, 20, 20));
 

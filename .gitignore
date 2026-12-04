@@ -1,2 +1,5 @@
 # OpenCode local configuration
 /opencode.jsonc
+
+# VS Code workspace configuration
+.vscode/

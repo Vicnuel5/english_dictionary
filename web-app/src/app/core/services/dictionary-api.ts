@@ -19,11 +19,11 @@ export class DictionaryApi {
   private readonly baseUrl = '/api';
 
   createWord(request: WordRequestDTO): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/words`, request);
+    return this.http.post<void>(`${this.baseUrl}/word-factory`, request);
   }
 
   getWord(id: number): Observable<DictionaryEntry> {
-    return this.http.get<DictionaryEntry>(`${this.baseUrl}/words/${id}`);
+    return this.http.get<DictionaryEntry>(`${this.baseUrl}/word-factory/${id}`);
   }
 
   searchWords(
@@ -31,17 +31,17 @@ export class DictionaryApi {
     page: number,
     size: number,
   ): Observable<PageResponse<DictionaryEntry>> {
-    return this.http.get<PageResponse<DictionaryEntry>>(`${this.baseUrl}/words`, {
+    return this.http.get<PageResponse<DictionaryEntry>>(`${this.baseUrl}/search`, {
       params: { q: query, page, size },
     });
   }
 
   updateWord(id: number, request: WordRequestDTO): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/words/${id}`, request);
+    return this.http.put<void>(`${this.baseUrl}/word-factory/${id}`, request);
   }
 
   deleteWord(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/words/${id}`);
+    return this.http.delete<void>(`${this.baseUrl}/word-factory/${id}`);
   }
 
   getWordTypes(): Observable<WordType[]> {

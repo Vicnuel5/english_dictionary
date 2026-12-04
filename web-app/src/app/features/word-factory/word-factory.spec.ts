@@ -130,7 +130,7 @@ describe('WordFactory', () => {
 
     compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
-    const request = http.expectOne('/api/words');
+    const request = http.expectOne('/api/word-factory');
 
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
@@ -176,7 +176,7 @@ describe('WordFactory', () => {
     compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
     http
-      .expectOne('/api/words')
+      .expectOne('/api/word-factory')
       .flush('Server error', { status: 500, statusText: 'Internal Server Error' });
 
     fixture.detectChanges();
@@ -194,7 +194,7 @@ describe('WordFactory', () => {
     await fixture.whenStable();
 
     http.expectOne('/api/word-types').flush(wordTypeOptions);
-    http.expectOne('/api/words/3').flush(savedWord);
+    http.expectOne('/api/word-factory/3').flush(savedWord);
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -222,7 +222,7 @@ describe('WordFactory', () => {
     await fixture.whenStable();
 
     http.expectOne('/api/word-types').flush(wordTypeOptions);
-    http.expectOne('/api/words/3').flush(savedWord);
+    http.expectOne('/api/word-factory/3').flush(savedWord);
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -242,7 +242,7 @@ describe('WordFactory', () => {
 
     compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
-    const request = http.expectOne('/api/words/3');
+    const request = http.expectOne('/api/word-factory/3');
 
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({
@@ -272,7 +272,7 @@ describe('WordFactory', () => {
 
     http.expectOne('/api/word-types').flush(wordTypeOptions);
     http
-      .expectOne('/api/words/99')
+      .expectOne('/api/word-factory/99')
       .flush('Not found', { status: 404, statusText: 'Not Found' });
 
     fixture.detectChanges();
