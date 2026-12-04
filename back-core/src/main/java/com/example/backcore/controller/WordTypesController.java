@@ -2,11 +2,12 @@ package com.example.backcore.controller;
 
 import com.example.backcore.dto.WordTypeDTO;
 import com.example.backcore.dto.WordTypeRequestDTO;
-import com.example.backcore.service.Service;
+import com.example.backcore.service.WordTypesService;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.NoSuchElementException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -27,17 +28,13 @@ import org.springframework.web.bind.annotation.RestController;
  * because the word form needs the list to populate its type selector.
  * Creating, renaming and deleting types require the {@code linguist} role.
  */
+@Slf4j
 @RestController
 @RequestMapping("/word-types")
+@RequiredArgsConstructor
 public class WordTypesController {
 
-	private static final Logger log = LoggerFactory.getLogger(WordTypesController.class);
-
-	private final Service service;
-
-	public WordTypesController(Service service) {
-		this.service = service;
-	}
+	private final WordTypesService wordTypesService;
 
 	/**
 	 * Returns all word types available for classifying words.
@@ -48,7 +45,7 @@ public class WordTypesController {
 	 */
 	@GetMapping
 	public List<WordTypeDTO> listWordTypes() {
-		return service.listWordTypes();
+		return wordTypesService.listWordTypes();
 	}
 
 	/**
@@ -61,12 +58,10 @@ public class WordTypesController {
 	 *         type already exists
 	 */
 	@PostMapping
-	public ResponseEntity<Void> addWordType(@RequestBody WordTypeRequestDTO request) {
+	public ResponseEntity<Void> addWordType(@Valid @RequestBody WordTypeRequestDTO request) {
 		try {
-			service.addWordType(request);
+			wordTypesService.addWordType(request);
 			return ResponseEntity.noContent().build();
-		} catch (IllegalArgumentException exception) {
-			return ResponseEntity.badRequest().build();
 		} catch (DuplicateKeyException exception) {
 			return ResponseEntity.status(HttpStatus.CONFLICT).build();
 		}
@@ -86,14 +81,12 @@ public class WordTypesController {
 	@PutMapping("/{id}")
 	public ResponseEntity<Void> updateWordType(
 			@PathVariable short id,
-			@RequestBody WordTypeRequestDTO request) {
-		log.info("Word type update received: id='{}', wordType='{}'", id, request.wordType());
+			@Valid @RequestBody WordTypeRequestDTO request) {
+		log.info("Word type update received: id='{}', wordType='{}'", id, request.getWordType());
 
 		try {
-			service.updateWordType(id, request);
+			wordTypesService.updateWordType(id, request);
 			return ResponseEntity.noContent().build();
-		} catch (IllegalArgumentException exception) {
-			return ResponseEntity.badRequest().build();
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();
 		} catch (IllegalStateException | DataIntegrityViolationException exception) {
@@ -116,7 +109,7 @@ public class WordTypesController {
 		log.info("Word type delete received: id='{}'", id);
 
 		try {
-			service.deleteWordType(id);
+			wordTypesService.deleteWordType(id);
 			return ResponseEntity.noContent().build();
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();

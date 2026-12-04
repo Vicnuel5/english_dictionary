@@ -6,11 +6,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,12 +22,14 @@ import com.example.backcore.config.WebConfig;
 import com.example.backcore.controller.SearchController;
 import com.example.backcore.controller.WordFactoryController;
 import com.example.backcore.controller.WordTypesController;
-import com.example.backcore.dto.DictionaryEntryDTO;
+import com.example.backcore.dto.WordDTO;
 import com.example.backcore.dto.PageResponseDTO;
 import com.example.backcore.dto.WordRequestDTO;
 import com.example.backcore.dto.WordTypeDTO;
-import com.example.backcore.service.Service;
+import com.example.backcore.service.SearchService;
 import com.example.backcore.service.UserService;
+import com.example.backcore.service.WordFactoryService;
+import com.example.backcore.service.WordTypesService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +59,13 @@ class SecurityConfigTest {
 	private MockMvc mockMvc;
 
 	@MockitoBean
-	private Service service;
+	private WordFactoryService wordFactoryService;
+
+	@MockitoBean
+	private SearchService searchService;
+
+	@MockitoBean
+	private WordTypesService wordTypesService;
 
 	@MockitoBean
 	private UserService userService;
@@ -83,7 +93,7 @@ class SecurityConfigTest {
 
 	@Test
 	void allowsUsersToReadWordTypes() throws Exception {
-		when(service.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
+		when(wordTypesService.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
 
 		mockMvc.perform(get("/api/word-types").with(jwt().authorities(USER)))
 				.andExpect(status().isOk())
@@ -96,7 +106,7 @@ class SecurityConfigTest {
 
 	@Test
 	void allowsLinguistsToReadWordTypes() throws Exception {
-		when(service.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
+		when(wordTypesService.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
 
 		mockMvc.perform(get("/api/word-types").with(jwt().authorities(LINGUIST)))
 				.andExpect(status().isOk());
@@ -121,8 +131,36 @@ class SecurityConfigTest {
 	}
 
 	@Test
+	void rejectsBlankWordPayloads() throws Exception {
+		mockMvc.perform(post("/api/word-factory")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "word": " ",
+								  "translation": "hola",
+								  "wordTypeId": 1
+								}
+								"""))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordFactoryService);
+	}
+
+	@Test
+	void rejectsBlankWordTypeNames() throws Exception {
+		mockMvc.perform(post("/api/word-types")
+						.with(jwt().authorities(LINGUIST))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"wordType\": \"  \"}"))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordTypesService);
+	}
+
+	@Test
 	void allowsUsersToSearchWordsWithTheirLocalId() throws Exception {
-		when(service.searchWords(LOCAL_USER_ID, "", 0, 20))
+		when(searchService.searchWords(LOCAL_USER_ID, "", 0, 20))
 				.thenReturn(new PageResponseDTO<>(List.of(), 0, 20, 0, 0));
 
 		mockMvc.perform(get("/api/search")
@@ -141,13 +179,13 @@ class SecurityConfigTest {
 						"""));
 
 		verify(userService).resolveId("keycloak-subject");
-		verify(service).searchWords(LOCAL_USER_ID, "", 0, 20);
+		verify(searchService).searchWords(LOCAL_USER_ID, "", 0, 20);
 	}
 
 	@Test
 	void allowsUsersToLoadAWordForEditing() throws Exception {
-		when(service.getWord(LOCAL_USER_ID, WORD_ID))
-				.thenReturn(new DictionaryEntryDTO(WORD_ID, "hello", "hola", (short) 1, "noun"));
+		when(wordFactoryService.getWord(LOCAL_USER_ID, WORD_ID))
+				.thenReturn(new WordDTO(WORD_ID, "hello", "hola", (short) 1, "noun"));
 
 		mockMvc.perform(get("/api/word-factory/{id}", WORD_ID)
 						.with(jwt().authorities(USER)))
@@ -177,7 +215,25 @@ class SecurityConfigTest {
 								"""))
 				.andExpect(status().isNoContent());
 
-		verify(service).addWord(eq(LOCAL_USER_ID), any(WordRequestDTO.class));
+		verify(wordFactoryService).addWord(eq(LOCAL_USER_ID), any(WordRequestDTO.class));
+	}
+
+	@Test
+	void updatesAWordForTheCurrentUser() throws Exception {
+		mockMvc.perform(put("/api/word-factory/{id}", WORD_ID)
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "word": "hello",
+								  "translation": "hola",
+								  "wordTypeId": 1
+								}
+								"""))
+				.andExpect(status().isNoContent());
+
+		verify(wordFactoryService).updateWord(
+				eq(LOCAL_USER_ID), eq(WORD_ID), any(WordRequestDTO.class));
 	}
 
 	@Test
@@ -186,7 +242,7 @@ class SecurityConfigTest {
 						.with(jwt().authorities(USER)))
 				.andExpect(status().isNoContent());
 
-		verify(service).deleteWord(LOCAL_USER_ID, WORD_ID);
+		verify(wordFactoryService).deleteWord(LOCAL_USER_ID, WORD_ID);
 	}
 
 	@Test

@@ -1,9 +1,10 @@
 package com.example.backcore.controller;
 
-import com.example.backcore.dto.DictionaryEntryDTO;
+import com.example.backcore.dto.WordDTO;
 import com.example.backcore.dto.PageResponseDTO;
 import com.example.backcore.security.CurrentUser;
-import com.example.backcore.service.Service;
+import com.example.backcore.service.SearchService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,13 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/search")
+@RequiredArgsConstructor
 public class SearchController {
 
-	private final Service service;
-
-	public SearchController(Service service) {
-		this.service = service;
-	}
+	private final SearchService searchService;
 
 	/**
 	 * Returns a page of words owned by the authenticated user.
@@ -41,12 +39,12 @@ public class SearchController {
 	 * @return a page with the matching words and its pagination metadata
 	 */
 	@GetMapping
-	public PageResponseDTO<DictionaryEntryDTO> searchWords(
+	public PageResponseDTO<WordDTO> searchWords(
 			@CurrentUser long userId,
 			@RequestParam(name = "q", defaultValue = "") String query,
 			@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
-		return service.searchWords(userId, query, page, size);
+		return searchService.searchWords(userId, query, page, size);
 	}
 
 }
