@@ -258,7 +258,7 @@ describe('WordFactory', () => {
     expect(notifications.notifications()).toContainEqual(
       expect.objectContaining({ type: 'success', message: 'Word updated.' }),
     );
-    expect(navigate).toHaveBeenCalledWith(['/search']);
+    expect(navigate).toHaveBeenCalledWith(['/word-search']);
   });
 
   it('should show an error when the word to edit cannot be loaded', async () => {
@@ -290,6 +290,6 @@ describe('WordFactory', () => {
 
     compiled.querySelector<HTMLButtonElement>('.secondary')!.click();
 
-    expect(navigate).toHaveBeenCalledWith(['/search']);
+    expect(navigate).toHaveBeenCalledWith(['/word-search']);
   });
 });

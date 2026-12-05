@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.backcore.dto.WordTypeDTO;
+import com.example.backcore.dto.WordTypeResponseDTO;
 import com.example.backcore.dto.WordTypeRequestDTO;
 import com.example.backcore.repository.WordTypesRepository;
 import com.example.backcore.service.WordTypesService;
@@ -25,10 +25,10 @@ class WordTypesServiceTest {
 
 	@Test
 	void listsAllWordTypes() {
-		when(wordTypesRepository.findAllWordTypes())
-				.thenReturn(List.of(new WordTypeDTO(WORD_TYPE_ID, "noun")));
+		when(wordTypesRepository.findAll())
+				.thenReturn(List.of(new WordTypeResponseDTO(WORD_TYPE_ID, "noun")));
 
-		List<WordTypeDTO> wordTypes = service.listWordTypes();
+		List<WordTypeResponseDTO> wordTypes = service.getAll();
 
 		assertEquals(1, wordTypes.size());
 		assertEquals(WORD_TYPE_ID, wordTypes.get(0).getId());
@@ -37,33 +37,33 @@ class WordTypesServiceTest {
 
 	@Test
 	void trimsTheNameWhenAddingAWordType() {
-		service.addWordType(new WordTypeRequestDTO("  noun  "));
+		service.add(new WordTypeRequestDTO("  noun  "));
 
-		verify(wordTypesRepository).saveWordType("noun");
+		verify(wordTypesRepository).save("noun");
 	}
 
 	@Test
 	void rejectsRenamingToADuplicateName() {
-		when(wordTypesRepository.existsWordType(WORD_TYPE_ID)).thenReturn(true);
-		when(wordTypesRepository.existsWordTypeName("noun", WORD_TYPE_ID)).thenReturn(true);
+		when(wordTypesRepository.exists(WORD_TYPE_ID)).thenReturn(true);
+		when(wordTypesRepository.exists(WORD_TYPE_ID, "noun")).thenReturn(true);
 
 		assertThrows(
 				IllegalStateException.class,
-				() -> service.updateWordType(WORD_TYPE_ID, new WordTypeRequestDTO("noun")));
+				() -> service.update(WORD_TYPE_ID, new WordTypeRequestDTO("noun")));
 
-		verify(wordTypesRepository, never()).updateWordType(anyShort(), anyString());
+		verify(wordTypesRepository, never()).update(anyShort(), anyString());
 	}
 
 	@Test
 	void rejectsDeletingAWordTypeInUse() {
-		when(wordTypesRepository.existsWordType(WORD_TYPE_ID)).thenReturn(true);
-		when(wordTypesRepository.isWordTypeInUse(WORD_TYPE_ID)).thenReturn(true);
+		when(wordTypesRepository.exists(WORD_TYPE_ID)).thenReturn(true);
+		when(wordTypesRepository.existsInDictionary(WORD_TYPE_ID)).thenReturn(true);
 
 		assertThrows(
 				IllegalStateException.class,
-				() -> service.deleteWordType(WORD_TYPE_ID));
+				() -> service.delete(WORD_TYPE_ID));
 
-		verify(wordTypesRepository, never()).deleteWordType(anyShort());
+		verify(wordTypesRepository, never()).delete(anyShort());
 	}
 
 }

@@ -11,7 +11,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public class WordTypeDTO {
+public class WordTypeResponseDTO {
 
 	private short id;
 	private String wordType;

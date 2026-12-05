@@ -7,8 +7,8 @@ import org.springframework.stereotype.Repository;
 /**
  * JDBC writes for the dictionary rows owned by a user.
  *
- * <p>Every SQL statement binds {@code :userId} through {@link #userScoped}, so
- * writes can only affect the current user's rows.
+ * <p>Every SQL statement binds {@code :userId} and filters by {@code user_id},
+ * so writes can only affect the current user's rows.
  */
 @Repository
 @RequiredArgsConstructor
@@ -25,10 +25,11 @@ public class WordFactoryRepository {
 	 * @param wordTypeId identifier of the word type
 	 */
 	public void save(long userId, String word, String translation, short wordTypeId) {
-		userScoped(userId, """
+		jdbcClient.sql("""
 				INSERT INTO dictionary (word, translation, word_type_id, user_id)
 				VALUES (:word, :translation, :wordTypeId, :userId)
 				""")
+				.param("userId", userId)
 				.param("word", word)
 				.param("translation", translation)
 				.param("wordTypeId", wordTypeId)
@@ -45,7 +46,7 @@ public class WordFactoryRepository {
 	 * @param wordTypeId new word type identifier
 	 */
 	public void update(long userId, long wordId, String word, String translation, short wordTypeId) {
-		userScoped(userId, """
+		jdbcClient.sql("""
 				UPDATE dictionary
 				SET word = :word,
 				    translation = :translation,
@@ -53,6 +54,7 @@ public class WordFactoryRepository {
 				WHERE id = :wordId
 				  AND user_id = :userId
 				""")
+				.param("userId", userId)
 				.param("word", word)
 				.param("translation", translation)
 				.param("wordTypeId", wordTypeId)
@@ -67,26 +69,14 @@ public class WordFactoryRepository {
 	 * @param wordId word identifier
 	 */
 	public void delete(long userId, long wordId) {
-		userScoped(userId, """
+		jdbcClient.sql("""
 				DELETE FROM dictionary
 				WHERE id = :wordId
 				  AND user_id = :userId
 				""")
+				.param("userId", userId)
 				.param("wordId", wordId)
 				.update();
-	}
-
-	/**
-	 * Creates a dictionary statement with the current user id already bound.
-	 * Every dictionary SQL must use {@code :userId} so rows stay scoped to their
-	 * owner.
-	 *
-	 * @param userId owner of the rows
-	 * @param sql SQL statement containing a {@code :userId} parameter
-	 * @return the prepared statement
-	 */
-	private JdbcClient.StatementSpec userScoped(long userId, String sql) {
-		return jdbcClient.sql(sql).param("userId", userId);
 	}
 
 }

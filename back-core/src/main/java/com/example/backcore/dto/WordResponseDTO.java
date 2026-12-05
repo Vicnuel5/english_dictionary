@@ -13,7 +13,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public class WordDTO {
+public class WordResponseDTO {
 
 	private Long id;
 	private String word;

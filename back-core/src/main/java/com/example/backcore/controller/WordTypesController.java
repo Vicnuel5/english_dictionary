@@ -1,6 +1,6 @@
 package com.example.backcore.controller;
 
-import com.example.backcore.dto.WordTypeDTO;
+import com.example.backcore.dto.WordTypeResponseDTO;
 import com.example.backcore.dto.WordTypeRequestDTO;
 import com.example.backcore.service.WordTypesService;
 import jakarta.validation.Valid;
@@ -44,8 +44,8 @@ public class WordTypesController {
 	 * @return all word types ordered by name
 	 */
 	@GetMapping
-	public List<WordTypeDTO> listWordTypes() {
-		return wordTypesService.listWordTypes();
+	public List<WordTypeResponseDTO> getAll() {
+		return wordTypesService.getAll();
 	}
 
 	/**
@@ -58,9 +58,9 @@ public class WordTypesController {
 	 *         type already exists
 	 */
 	@PostMapping
-	public ResponseEntity<Void> addWordType(@Valid @RequestBody WordTypeRequestDTO request) {
+	public ResponseEntity<Void> add(@Valid @RequestBody WordTypeRequestDTO request) {
 		try {
-			wordTypesService.addWordType(request);
+			wordTypesService.add(request);
 			return ResponseEntity.noContent().build();
 		} catch (DuplicateKeyException exception) {
 			return ResponseEntity.status(HttpStatus.CONFLICT).build();
@@ -79,13 +79,13 @@ public class WordTypesController {
 	 *         name
 	 */
 	@PutMapping("/{id}")
-	public ResponseEntity<Void> updateWordType(
+	public ResponseEntity<Void> update(
 			@PathVariable short id,
 			@Valid @RequestBody WordTypeRequestDTO request) {
 		log.info("Word type update received: id='{}', wordType='{}'", id, request.getWordType());
 
 		try {
-			wordTypesService.updateWordType(id, request);
+			wordTypesService.update(id, request);
 			return ResponseEntity.noContent().build();
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();
@@ -105,11 +105,11 @@ public class WordTypesController {
 	 *         it is still in use by at least one word
 	 */
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> deleteWordType(@PathVariable short id) {
+	public ResponseEntity<Void> delete(@PathVariable short id) {
 		log.info("Word type delete received: id='{}'", id);
 
 		try {
-			wordTypesService.deleteWordType(id);
+			wordTypesService.delete(id);
 			return ResponseEntity.noContent().build();
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();

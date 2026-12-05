@@ -36,7 +36,7 @@ export const routes: Routes = [
       import('./features/word-factory/word-factory').then((m) => m.WordFactory),
   },
   {
-    path: 'search',
+    path: 'word-search',
     title: 'Search · English Dictionary',
     canActivate: [roleGuard('user')],
     loadComponent: () => import('./features/search/search').then((m) => m.Search),

@@ -16,7 +16,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public class PageResponseDTO<T> {
+public class SerachResponseDTO<T> {
 
 	private List<T> content;
 	private int page;

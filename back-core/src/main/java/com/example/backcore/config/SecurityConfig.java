@@ -43,10 +43,10 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/word-types", "/api/word-types/**")
 								.hasAnyRole("user", "linguist")
 						.requestMatchers("/api/word-types", "/api/word-types/**").hasRole("linguist")
-						// Word creation/editing and search are user features.
+						// Word creation/editing and word search are user features.
 						.requestMatchers(
 								"/api/word-factory", "/api/word-factory/**",
-								"/api/search", "/api/search/**")
+								"/api/word-search", "/api/word-search/**")
 								.hasRole("user")
 						.requestMatchers("/api/**").hasRole("user")
 						.anyRequest().authenticated())

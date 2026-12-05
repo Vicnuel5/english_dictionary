@@ -1,6 +1,6 @@
 package com.example.backcore.repository;
 
-import com.example.backcore.dto.WordTypeDTO;
+import com.example.backcore.dto.WordTypeResponseDTO;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,28 +20,11 @@ public class WordTypesRepository {
 	private final JdbcClient jdbcClient;
 
 	/**
-	 * Returns all word types ordered by name.
-	 *
-	 * @return every word type
-	 */
-	public List<WordTypeDTO> findAllWordTypes() {
-		return jdbcClient.sql("""
-				SELECT id, word_type
-				FROM word_types
-				ORDER BY word_type
-				""")
-				.query((rs, rowNum) -> new WordTypeDTO(
-						rs.getShort("id"),
-						rs.getString("word_type")))
-				.list();
-	}
-
-	/**
 	 * Inserts a word type.
 	 *
 	 * @param wordType name of the word type
 	 */
-	public void saveWordType(String wordType) {
+	public void save(String wordType) {
 		jdbcClient.sql("""
 				INSERT INTO word_types (word_type)
 				VALUES (:wordType)
@@ -51,12 +34,61 @@ public class WordTypesRepository {
 	}
 
 	/**
+	 * Updates the name of an existing word type.
+	 *
+	 * @param id word type identifier
+	 * @param wordType new name
+	 */
+	public void update(short id, String wordType) {
+		jdbcClient.sql("""
+				UPDATE word_types
+				SET word_type = :wordType
+				WHERE id = :id
+				""")
+				.param("wordType", wordType)
+				.param("id", id)
+				.update();
+	}
+
+	/**
+	 * Deletes a word type.
+	 *
+	 * @param id word type identifier
+	 */
+	public void delete(short id) {
+		jdbcClient.sql("""
+				DELETE FROM word_types
+				WHERE id = :id
+				""")
+				.param("id", id)
+				.update();
+	}
+
+
+	/**
+	 * Returns all word types ordered by name.
+	 *
+	 * @return every word type
+	 */
+	public List<WordTypeResponseDTO> findAll() {
+		return jdbcClient.sql("""
+				SELECT id, word_type
+				FROM word_types
+				ORDER BY word_type
+				""")
+				.query((rs, rowNum) -> new WordTypeResponseDTO(
+						rs.getShort("id"),
+						rs.getString("word_type")))
+				.list();
+	}
+
+	/**
 	 * Checks whether a word type exists.
 	 *
 	 * @param id word type identifier
 	 * @return {@code true} when the word type exists
 	 */
-	public boolean existsWordType(short id) {
+	public boolean exists(short id) {
 		return jdbcClient.sql("""
 				SELECT EXISTS (SELECT 1 FROM word_types WHERE id = :id)
 				""")
@@ -71,11 +103,11 @@ public class WordTypesRepository {
 	 * <p>The comparison is case-insensitive and excludes the type identified by
 	 * {@code excludedId}.
 	 *
-	 * @param wordType name to check
 	 * @param excludedId id of the type being renamed
+	 * @param wordType name to check
 	 * @return {@code true} when another type uses the name
 	 */
-	public boolean existsWordTypeName(String wordType, short excludedId) {
+	public boolean exists(short excludedId, String wordType) {
 		return jdbcClient.sql("""
 				SELECT EXISTS (
 					SELECT 1
@@ -84,28 +116,13 @@ public class WordTypesRepository {
 					  AND id <> :excludedId
 				)
 				""")
-				.param("wordType", wordType)
 				.param("excludedId", excludedId)
+				.param("wordType", wordType)
 				.query(Boolean.class)
 				.single();
 	}
 
-	/**
-	 * Updates the name of an existing word type.
-	 *
-	 * @param id word type identifier
-	 * @param wordType new name
-	 */
-	public void updateWordType(short id, String wordType) {
-		jdbcClient.sql("""
-				UPDATE word_types
-				SET word_type = :wordType
-				WHERE id = :id
-				""")
-				.param("wordType", wordType)
-				.param("id", id)
-				.update();
-	}
+
 
 	/**
 	 * Checks whether any dictionary entry references the word type.
@@ -113,7 +130,7 @@ public class WordTypesRepository {
 	 * @param id word type identifier
 	 * @return {@code true} when at least one word uses the type
 	 */
-	public boolean isWordTypeInUse(short id) {
+	public boolean existsInDictionary(short id) {
 		return jdbcClient.sql("""
 				SELECT EXISTS (SELECT 1 FROM dictionary WHERE word_type_id = :id)
 				""")
@@ -122,18 +139,5 @@ public class WordTypesRepository {
 				.single();
 	}
 
-	/**
-	 * Deletes a word type.
-	 *
-	 * @param id word type identifier
-	 */
-	public void deleteWordType(short id) {
-		jdbcClient.sql("""
-				DELETE FROM word_types
-				WHERE id = :id
-				""")
-				.param("id", id)
-				.update();
-	}
 
 }

@@ -10,9 +10,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.backcore.dto.WordDTO;
+import com.example.backcore.dto.WordResponseDTO;
 import com.example.backcore.dto.WordRequestDTO;
-import com.example.backcore.repository.SearchRepository;
+import com.example.backcore.repository.WordSearchRepository;
 import com.example.backcore.repository.WordFactoryRepository;
 import com.example.backcore.repository.WordTypesRepository;
 import com.example.backcore.service.WordFactoryService;
@@ -25,37 +25,37 @@ class WordFactoryServiceTest {
 	private static final long USER_ID = 42L;
 	private static final long WORD_ID = 7L;
 	private static final short WORD_TYPE_ID = 1;
-	private static final WordDTO ENTRY = new WordDTO(
+	private static final WordResponseDTO ENTRY = new WordResponseDTO(
 			WORD_ID, "hello", "hola", WORD_TYPE_ID, "noun");
 	private static final WordRequestDTO REQUEST = new WordRequestDTO("hello", "hola", WORD_TYPE_ID);
 
 	private final WordFactoryRepository wordFactoryRepository = mock(WordFactoryRepository.class);
-	private final SearchRepository searchRepository = mock(SearchRepository.class);
+	private final WordSearchRepository wordSearchRepository = mock(WordSearchRepository.class);
 	private final WordTypesRepository wordTypesRepository = mock(WordTypesRepository.class);
 	private final WordFactoryService service = new WordFactoryService(
-			wordFactoryRepository, searchRepository, wordTypesRepository);
+			wordFactoryRepository, wordSearchRepository, wordTypesRepository);
 
 	@Test
 	void addsAWordForTheCurrentUser() {
-		service.addWord(USER_ID, REQUEST);
+		service.add(USER_ID, REQUEST);
 
 		verify(wordFactoryRepository).save(USER_ID, "hello", "hola", WORD_TYPE_ID);
 	}
 
 	@Test
 	void readsAWordScopedToTheCurrentUser() {
-		when(searchRepository.findById(USER_ID, WORD_ID)).thenReturn(Optional.of(ENTRY));
+		when(wordSearchRepository.findById(USER_ID, WORD_ID)).thenReturn(Optional.of(ENTRY));
 
-		assertEquals(ENTRY, service.getWord(USER_ID, WORD_ID));
+		assertEquals(ENTRY, service.get(USER_ID, WORD_ID));
 	}
 
 	@Test
 	void rejectsAWordOwnedByAnotherUser() {
-		when(searchRepository.exists(USER_ID, WORD_ID)).thenReturn(false);
+		when(wordSearchRepository.exists(USER_ID, WORD_ID)).thenReturn(false);
 
 		assertThrows(
 				NoSuchElementException.class,
-				() -> service.updateWord(USER_ID, WORD_ID, REQUEST));
+				() -> service.update(USER_ID, WORD_ID, REQUEST));
 
 		verify(wordFactoryRepository, never())
 				.update(anyLong(), anyLong(), anyString(), anyString(), anyShort());
@@ -63,10 +63,10 @@ class WordFactoryServiceTest {
 
 	@Test
 	void updatesAWordWhenTheTypeExists() {
-		when(searchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
-		when(wordTypesRepository.existsWordType(WORD_TYPE_ID)).thenReturn(true);
+		when(wordSearchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
+		when(wordTypesRepository.exists(WORD_TYPE_ID)).thenReturn(true);
 
-		service.updateWord(USER_ID, WORD_ID, REQUEST);
+		service.update(USER_ID, WORD_ID, REQUEST);
 
 		verify(wordFactoryRepository).update(
 				USER_ID, WORD_ID, "hello", "hola", WORD_TYPE_ID);
@@ -74,12 +74,12 @@ class WordFactoryServiceTest {
 
 	@Test
 	void rejectsAnUnknownWordType() {
-		when(searchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
-		when(wordTypesRepository.existsWordType(WORD_TYPE_ID)).thenReturn(false);
+		when(wordSearchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
+		when(wordTypesRepository.exists(WORD_TYPE_ID)).thenReturn(false);
 
 		assertThrows(
 				IllegalArgumentException.class,
-				() -> service.updateWord(USER_ID, WORD_ID, REQUEST));
+				() -> service.update(USER_ID, WORD_ID, REQUEST));
 
 		verify(wordFactoryRepository, never())
 				.update(anyLong(), anyLong(), anyString(), anyString(), anyShort());
@@ -87,9 +87,9 @@ class WordFactoryServiceTest {
 
 	@Test
 	void deletesAWordScopedToTheCurrentUser() {
-		when(searchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
+		when(wordSearchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
 
-		service.deleteWord(USER_ID, WORD_ID);
+		service.delete(USER_ID, WORD_ID);
 
 		verify(wordFactoryRepository).delete(USER_ID, WORD_ID);
 	}

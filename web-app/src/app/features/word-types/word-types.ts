@@ -202,7 +202,7 @@ export class WordTypes implements OnInit {
     this.loading.set(true);
     this.loadError.set(false);
 
-    this.api.getWordTypes().subscribe({
+    this.api.getAllWordTypes().subscribe({
       next: (wordTypes) => {
         this.wordTypes.set(wordTypes);
         this.loading.set(false);

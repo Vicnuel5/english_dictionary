@@ -92,7 +92,7 @@ export class WordFactory implements OnInit {
           this.resetForm();
         } else {
           this.notificationService.success('Word updated.');
-          this.router.navigate(['/search']);
+          this.router.navigate(['/word-search']);
         }
       },
       error: (error: unknown) => {
@@ -104,7 +104,7 @@ export class WordFactory implements OnInit {
   }
 
   protected goToSearch(): void {
-    this.router.navigate(['/search']);
+    this.router.navigate(['/word-search']);
   }
 
   private loadWord(id: number): void {
@@ -135,7 +135,7 @@ export class WordFactory implements OnInit {
   private loadWordTypes(): void {
     this.typesLoading.set(true);
 
-    this.api.getWordTypes().subscribe({
+    this.api.getAllWordTypes().subscribe({
       next: (wordTypes) => {
         this.wordTypes.set(wordTypes);
         this.typesLoading.set(false);

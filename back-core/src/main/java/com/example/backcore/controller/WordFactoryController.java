@@ -1,6 +1,6 @@
 package com.example.backcore.controller;
 
-import com.example.backcore.dto.WordDTO;
+import com.example.backcore.dto.WordResponseDTO;
 import com.example.backcore.dto.WordRequestDTO;
 import com.example.backcore.security.CurrentUser;
 import com.example.backcore.service.WordFactoryService;
@@ -47,11 +47,11 @@ public class WordFactoryController {
 	 *         or 404 when it does not exist or belongs to another user
 	 */
 	@GetMapping("/{id}")
-	public ResponseEntity<WordDTO> getWord(
+	public ResponseEntity<WordResponseDTO> get(
 			@CurrentUser long uid,
 			@PathVariable long id) {
 		try {
-			return ResponseEntity.ok(wordFactoryService.getWord(uid, id));
+			return ResponseEntity.ok(wordFactoryService.get(uid, id));
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();
 		}
@@ -68,14 +68,14 @@ public class WordFactoryController {
 	 *         type does not exist
 	 */
 	@PostMapping
-	public ResponseEntity<Void> addWord(
+	public ResponseEntity<Void> add(
 			@CurrentUser long uid,
 			@Valid @RequestBody WordRequestDTO request) {
 		log.info("Word received: uid='{}', word='{}', translation='{}', wordTypeId='{}'",
 				uid, request.getWord(), request.getTranslation(), request.getWordTypeId());
 
 		try {
-			wordFactoryService.addWord(uid, request);
+			wordFactoryService.add(uid, request);
 			return ResponseEntity.noContent().build();
 		} catch (DataIntegrityViolationException exception) {
 			return ResponseEntity.badRequest().build();
@@ -96,7 +96,7 @@ public class WordFactoryController {
 	 *         current user
 	 */
 	@PutMapping("/{id}")
-	public ResponseEntity<Void> updateWord(
+	public ResponseEntity<Void> update(
 			@CurrentUser long uid,
 			@PathVariable long id,
 			@Valid @RequestBody WordRequestDTO request) {
@@ -104,7 +104,7 @@ public class WordFactoryController {
 				uid, id, request.getWord(), request.getTranslation(), request.getWordTypeId());
 
 		try {
-			wordFactoryService.updateWord(uid, id, request);
+			wordFactoryService.update(uid, id, request);
 			return ResponseEntity.noContent().build();
 		} catch (IllegalArgumentException exception) {
 			return ResponseEntity.badRequest().build();
@@ -124,13 +124,13 @@ public class WordFactoryController {
 	 *         another user
 	 */
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> deleteWord(
+	public ResponseEntity<Void> delete(
 			@CurrentUser long uid,
 			@PathVariable long id) {
 		log.info("Word delete received: uid='{}', id='{}'", uid, id);
 
 		try {
-			wordFactoryService.deleteWord(uid, id);
+			wordFactoryService.delete(uid, id);
 			return ResponseEntity.noContent().build();
 		} catch (NoSuchElementException exception) {
 			return ResponseEntity.notFound().build();

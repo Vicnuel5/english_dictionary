@@ -116,7 +116,7 @@ export class Search implements OnInit {
     this.loading.set(true);
     this.error.set(false);
 
-    this.api.searchWords(query, page, this.pageSize()).subscribe({
+    this.api.searchWords({ query, page, size: this.pageSize() }).subscribe({
       next: (response) => {
         if (response.content.length === 0 && response.page > 0 && response.totalElements > 0) {
           this.executeSearch(query, response.page - 1);

@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { DictionaryEntry } from '../models/dictionary-entry';
 import { PageResponse } from '../models/page-response';
+import { SearchRequestDTO } from '../models/search-request-dto';
 import { WordRequestDTO } from '../models/word-request-dto';
 import { WordType } from '../models/word-type';
 import { WordTypeRequestDTO } from '../models/word-type-request-dto';
@@ -26,14 +27,11 @@ export class DictionaryApi {
     return this.http.get<DictionaryEntry>(`${this.baseUrl}/word-factory/${id}`);
   }
 
-  searchWords(
-    query: string,
-    page: number,
-    size: number,
-  ): Observable<PageResponse<DictionaryEntry>> {
-    return this.http.get<PageResponse<DictionaryEntry>>(`${this.baseUrl}/search`, {
-      params: { q: query, page, size },
-    });
+  searchWords(request: SearchRequestDTO): Observable<PageResponse<DictionaryEntry>> {
+    return this.http.post<PageResponse<DictionaryEntry>>(
+      `${this.baseUrl}/word-search`,
+      request,
+    );
   }
 
   updateWord(id: number, request: WordRequestDTO): Observable<void> {
@@ -44,7 +42,7 @@ export class DictionaryApi {
     return this.http.delete<void>(`${this.baseUrl}/word-factory/${id}`);
   }
 
-  getWordTypes(): Observable<WordType[]> {
+  getAllWordTypes(): Observable<WordType[]> {
     return this.http.get<WordType[]>(`${this.baseUrl}/word-types`);
   }
 

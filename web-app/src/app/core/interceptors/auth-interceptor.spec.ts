@@ -35,9 +35,9 @@ describe('authInterceptor', () => {
   it('should add the access token to API requests', () => {
     const httpClient = TestBed.inject(HttpClient);
 
-    httpClient.get('/api/search').subscribe();
+    httpClient.post('/api/word-search', {}).subscribe();
 
-    const request = http.expectOne('/api/search');
+    const request = http.expectOne('/api/word-search');
 
     expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
     expect(authMock.getToken).toHaveBeenCalledOnce();
@@ -62,10 +62,10 @@ describe('authInterceptor', () => {
     const httpClient = TestBed.inject(HttpClient);
 
     httpClient
-      .get('/api/search', { headers: { Authorization: 'Bearer external-token' } })
+      .post('/api/word-search', {}, { headers: { Authorization: 'Bearer external-token' } })
       .subscribe();
 
-    const request = http.expectOne('/api/search');
+    const request = http.expectOne('/api/word-search');
 
     expect(request.request.headers.get('Authorization')).toBe('Bearer external-token');
     expect(authMock.getToken).not.toHaveBeenCalled();
@@ -79,11 +79,11 @@ describe('authInterceptor', () => {
     authMock.getToken.mockReturnValueOnce(throwError(() => error));
 
     let received: unknown;
-    httpClient.get('/api/search').subscribe({
+    httpClient.post('/api/word-search', {}).subscribe({
       error: (value) => (received = value),
     });
 
     expect(received).toBe(error);
-    http.expectNone('/api/search');
+    http.expectNone('/api/word-search');
   });
 });

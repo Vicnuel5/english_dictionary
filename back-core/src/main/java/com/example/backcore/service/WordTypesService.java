@@ -1,6 +1,6 @@
 package com.example.backcore.service;
 
-import com.example.backcore.dto.WordTypeDTO;
+import com.example.backcore.dto.WordTypeResponseDTO;
 import com.example.backcore.dto.WordTypeRequestDTO;
 import com.example.backcore.repository.WordTypesRepository;
 import java.util.List;
@@ -25,8 +25,8 @@ public class WordTypesService {
 	 *
 	 * @return all word types ordered by name
 	 */
-	public List<WordTypeDTO> listWordTypes() {
-		return wordTypesRepository.findAllWordTypes();
+	public List<WordTypeResponseDTO> getAll() {
+		return wordTypesRepository.findAll();
 	}
 
 	/**
@@ -36,8 +36,8 @@ public class WordTypesService {
 	 *
 	 * @param request word type to create
 	 */
-	public void addWordType(WordTypeRequestDTO request) {
-		wordTypesRepository.saveWordType(request.getWordType().trim());
+	public void add(WordTypeRequestDTO request) {
+		wordTypesRepository.save(request.getWordType().trim());
 	}
 
 	/**
@@ -51,18 +51,18 @@ public class WordTypesService {
 	 * @throws NoSuchElementException if the word type does not exist
 	 * @throws IllegalStateException if another word type already uses that name
 	 */
-	public void updateWordType(short id, WordTypeRequestDTO request) {
-		if (!wordTypesRepository.existsWordType(id)) {
+	public void update(short id, WordTypeRequestDTO request) {
+		if (!wordTypesRepository.exists(id)) {
 			throw new NoSuchElementException("Word type not found.");
 		}
 
 		String wordType = request.getWordType().trim();
 
-		if (wordTypesRepository.existsWordTypeName(wordType, id)) {
+		if (wordTypesRepository.exists(id, wordType)) {
 			throw new IllegalStateException("Word type already exists.");
 		}
 
-		wordTypesRepository.updateWordType(id, wordType);
+		wordTypesRepository.update(id, wordType);
 	}
 
 	/**
@@ -75,16 +75,16 @@ public class WordTypesService {
 	 * @throws NoSuchElementException if the word type does not exist
 	 * @throws IllegalStateException if the word type is still in use
 	 */
-	public void deleteWordType(short id) {
-		if (!wordTypesRepository.existsWordType(id)) {
+	public void delete(short id) {
+		if (!wordTypesRepository.exists(id)) {
 			throw new NoSuchElementException("Word type not found.");
 		}
 
-		if (wordTypesRepository.isWordTypeInUse(id)) {
+		if (wordTypesRepository.existsInDictionary(id)) {
 			throw new IllegalStateException("Word type is in use.");
 		}
 
-		wordTypesRepository.deleteWordType(id);
+		wordTypesRepository.delete(id);
 	}
 
 }

@@ -39,9 +39,9 @@ describe('App', () => {
     const links = compiled.querySelectorAll('nav a');
 
     expect(links.length).toBe(3);
-    expect(links[0].textContent).toContain('Word factory');
+    expect(links[0].textContent).toContain('Factory');
     expect(links[1].textContent).toContain('Search');
-    expect(links[2].textContent).toContain('Word types');
+    expect(links[2].textContent).toContain('Types');
   });
 
   it('should only show the user sections without the linguist role', async () => {
@@ -55,10 +55,10 @@ describe('App', () => {
       link.textContent?.trim(),
     );
 
-    expect(links).toEqual(['Word factory', 'Search']);
+    expect(links).toEqual(['Factory', 'Search']);
   });
 
-  it('should only show Word types for a linguist without the user role', async () => {
+  it('should only show Types for a linguist without the user role', async () => {
     authMock.hasRole.mockImplementation((role: string) => role === 'linguist');
 
     const fixture = TestBed.createComponent(App);
@@ -68,7 +68,7 @@ describe('App', () => {
     const links = compiled.querySelectorAll('nav a');
 
     expect(links.length).toBe(1);
-    expect(links[0].textContent).toContain('Word types');
+    expect(links[0].textContent).toContain('Types');
   });
 
   it('should show the signed-in user', async () => {

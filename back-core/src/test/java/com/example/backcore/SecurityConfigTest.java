@@ -1,6 +1,8 @@
 package com.example.backcore;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -19,20 +21,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.backcore.config.SecurityConfig;
 import com.example.backcore.config.WebConfig;
-import com.example.backcore.controller.SearchController;
+import com.example.backcore.controller.WordSearchController;
 import com.example.backcore.controller.WordFactoryController;
 import com.example.backcore.controller.WordTypesController;
-import com.example.backcore.dto.WordDTO;
-import com.example.backcore.dto.PageResponseDTO;
+import com.example.backcore.dto.SearchRequestDTO;
+import com.example.backcore.dto.WordResponseDTO;
+import com.example.backcore.dto.SerachResponseDTO;
 import com.example.backcore.dto.WordRequestDTO;
-import com.example.backcore.dto.WordTypeDTO;
-import com.example.backcore.service.SearchService;
+import com.example.backcore.dto.WordTypeResponseDTO;
+import com.example.backcore.service.WordSearchService;
 import com.example.backcore.service.UserService;
 import com.example.backcore.service.WordFactoryService;
 import com.example.backcore.service.WordTypesService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -44,7 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = {
 		WordFactoryController.class,
-		SearchController.class,
+		WordSearchController.class,
 		WordTypesController.class
 })
 @Import({ SecurityConfig.class, WebConfig.class })
@@ -62,7 +66,7 @@ class SecurityConfigTest {
 	private WordFactoryService wordFactoryService;
 
 	@MockitoBean
-	private SearchService searchService;
+	private WordSearchService wordSearchService;
 
 	@MockitoBean
 	private WordTypesService wordTypesService;
@@ -93,7 +97,7 @@ class SecurityConfigTest {
 
 	@Test
 	void allowsUsersToReadWordTypes() throws Exception {
-		when(wordTypesService.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
+		when(wordTypesService.getAll()).thenReturn(List.of(new WordTypeResponseDTO((short) 1, "noun")));
 
 		mockMvc.perform(get("/api/word-types").with(jwt().authorities(USER)))
 				.andExpect(status().isOk())
@@ -106,7 +110,7 @@ class SecurityConfigTest {
 
 	@Test
 	void allowsLinguistsToReadWordTypes() throws Exception {
-		when(wordTypesService.listWordTypes()).thenReturn(List.of(new WordTypeDTO((short) 1, "noun")));
+		when(wordTypesService.getAll()).thenReturn(List.of(new WordTypeResponseDTO((short) 1, "noun")));
 
 		mockMvc.perform(get("/api/word-types").with(jwt().authorities(LINGUIST)))
 				.andExpect(status().isOk());
@@ -160,18 +164,26 @@ class SecurityConfigTest {
 
 	@Test
 	void allowsUsersToSearchWordsWithTheirLocalId() throws Exception {
-		when(searchService.searchWords(LOCAL_USER_ID, "", 0, 20))
-				.thenReturn(new PageResponseDTO<>(List.of(), 0, 20, 0, 0));
+		when(wordSearchService.search(eq(LOCAL_USER_ID), any(SearchRequestDTO.class)))
+				.thenReturn(new SerachResponseDTO<>(List.of(), 1, 20, 0, 0));
 
-		mockMvc.perform(get("/api/search")
+		mockMvc.perform(post("/api/word-search")
 						.with(jwt()
 								.jwt(jwt -> jwt.subject("keycloak-subject"))
-								.authorities(USER)))
+								.authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "query": "app",
+								  "page": 1,
+								  "size": 20
+								}
+								"""))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{
 						  "content": [],
-						  "page": 0,
+						  "page": 1,
 						  "size": 20,
 						  "totalElements": 0,
 						  "totalPages": 0
@@ -179,13 +191,95 @@ class SecurityConfigTest {
 						"""));
 
 		verify(userService).resolveId("keycloak-subject");
-		verify(searchService).searchWords(LOCAL_USER_ID, "", 0, 20);
+
+		ArgumentCaptor<SearchRequestDTO> request = ArgumentCaptor.forClass(SearchRequestDTO.class);
+		verify(wordSearchService).search(eq(LOCAL_USER_ID), request.capture());
+		assertEquals("app", request.getValue().getQuery());
+		assertEquals(1, request.getValue().getPage());
+		assertEquals(20, request.getValue().getSize());
+	}
+
+	@Test
+	void allowsUsersToSearchWithoutAQuery() throws Exception {
+		when(wordSearchService.search(eq(LOCAL_USER_ID), any(SearchRequestDTO.class)))
+				.thenReturn(new SerachResponseDTO<>(List.of(), 0, 20, 0, 0));
+
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"page\": 0, \"size\": 20}"))
+				.andExpect(status().isOk());
+
+		ArgumentCaptor<SearchRequestDTO> request = ArgumentCaptor.forClass(SearchRequestDTO.class);
+		verify(wordSearchService).search(eq(LOCAL_USER_ID), request.capture());
+		assertNull(request.getValue().getQuery());
+		assertEquals(0, request.getValue().getPage());
+		assertEquals(20, request.getValue().getSize());
+	}
+
+	@Test
+	void rejectsSearchWithoutABody() throws Exception {
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER)))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordSearchService);
+	}
+
+	@Test
+	void rejectsSearchWithoutPaginationValues() throws Exception {
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordSearchService);
+	}
+
+	@Test
+	void rejectsSearchWithNullPaginationValues() throws Exception {
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"page\": null, \"size\": null}"))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordSearchService);
+	}
+
+	@Test
+	void rejectsSearchPagesBelowZero() throws Exception {
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"page\": -1, \"size\": 20}"))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordSearchService);
+	}
+
+	@Test
+	void rejectsSearchSizesOutsideTheAllowedRange() throws Exception {
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"page\": 0, \"size\": 0}"))
+				.andExpect(status().isBadRequest());
+
+		mockMvc.perform(post("/api/word-search")
+						.with(jwt().authorities(USER))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"page\": 0, \"size\": 101}"))
+				.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(wordSearchService);
 	}
 
 	@Test
 	void allowsUsersToLoadAWordForEditing() throws Exception {
-		when(wordFactoryService.getWord(LOCAL_USER_ID, WORD_ID))
-				.thenReturn(new WordDTO(WORD_ID, "hello", "hola", (short) 1, "noun"));
+		when(wordFactoryService.get(LOCAL_USER_ID, WORD_ID))
+				.thenReturn(new WordResponseDTO(WORD_ID, "hello", "hola", (short) 1, "noun"));
 
 		mockMvc.perform(get("/api/word-factory/{id}", WORD_ID)
 						.with(jwt().authorities(USER)))
@@ -215,7 +309,7 @@ class SecurityConfigTest {
 								"""))
 				.andExpect(status().isNoContent());
 
-		verify(wordFactoryService).addWord(eq(LOCAL_USER_ID), any(WordRequestDTO.class));
+		verify(wordFactoryService).add(eq(LOCAL_USER_ID), any(WordRequestDTO.class));
 	}
 
 	@Test
@@ -232,7 +326,7 @@ class SecurityConfigTest {
 								"""))
 				.andExpect(status().isNoContent());
 
-		verify(wordFactoryService).updateWord(
+		verify(wordFactoryService).update(
 				eq(LOCAL_USER_ID), eq(WORD_ID), any(WordRequestDTO.class));
 	}
 
@@ -242,12 +336,12 @@ class SecurityConfigTest {
 						.with(jwt().authorities(USER)))
 				.andExpect(status().isNoContent());
 
-		verify(wordFactoryService).deleteWord(LOCAL_USER_ID, WORD_ID);
+		verify(wordFactoryService).delete(LOCAL_USER_ID, WORD_ID);
 	}
 
 	@Test
 	void rejectsLinguistsFromSearch() throws Exception {
-		mockMvc.perform(get("/api/search").with(jwt().authorities(LINGUIST)))
+		mockMvc.perform(post("/api/word-search").with(jwt().authorities(LINGUIST)))
 				.andExpect(status().isForbidden());
 	}
 
