@@ -1,19 +1,18 @@
 package com.example.backcore.service;
 
 import com.example.backcore.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 /**
  * Resolves the local user id from the Keycloak subject carried by the access
  * token.
  */
-@org.springframework.stereotype.Service
+@Service
+@RequiredArgsConstructor
 public class UserService {
 
 	private final UserRepository userRepository;
-
-	public UserService(UserRepository userRepository) {
-		this.userRepository = userRepository;
-	}
 
 	public long resolveId(String keycloakId) {
 		if (keycloakId == null || keycloakId.isBlank()) {
