@@ -1,8 +1,8 @@
 package com.example.backcore.controller;
 
+import com.example.backcore.config.web.UserId;
 import com.example.backcore.dto.WordResponseDTO;
 import com.example.backcore.dto.WordRequestDTO;
-import com.example.backcore.security.CurrentUser;
 import com.example.backcore.service.WordFactoryService;
 import jakarta.validation.Valid;
 import java.util.NoSuchElementException;
@@ -41,14 +41,14 @@ public class WordFactoryController {
 	 * <p>A word owned by another user is reported as not found, so the response
 	 * does not reveal whether that identifier exists.
 	 *
-	 * @param uid local user id resolved from the access token
+	 * @param uid IAM user id from the access token
 	 * @param id word identifier
-	 * @return 200 with the word when it exists and belongs to the current user,
-	 *         or 404 when it does not exist or belongs to another user
+	 * @return 200 with the word when it exists and belongs to the user, or 404
+	 *         when it does not exist or belongs to another user
 	 */
 	@GetMapping("/{id}")
 	public ResponseEntity<WordResponseDTO> get(
-			@CurrentUser long uid,
+			@UserId long uid,
 			@PathVariable long id) {
 		try {
 			return ResponseEntity.ok(wordFactoryService.get(uid, id));
@@ -62,14 +62,14 @@ public class WordFactoryController {
 	 *
 	 * <p>Word, translation and word type are required.
 	 *
-	 * @param uid local user id resolved from the access token
+	 * @param uid IAM user id from the access token
 	 * @param request word data to store
 	 * @return 204 on success, or 400 when the payload is invalid or the word
 	 *         type does not exist
 	 */
 	@PostMapping
 	public ResponseEntity<Void> add(
-			@CurrentUser long uid,
+			@UserId long uid,
 			@Valid @RequestBody WordRequestDTO request) {
 		log.info("Word received: uid='{}', word='{}', translation='{}', wordTypeId='{}'",
 				uid, request.getWord(), request.getTranslation(), request.getWordTypeId());
@@ -88,16 +88,15 @@ public class WordFactoryController {
 	 * <p>A word that does not exist or belongs to another user is reported as
 	 * not found, preserving the same isolation as reads.
 	 *
-	 * @param uid local user id resolved from the access token
+	 * @param uid IAM user id from the access token
 	 * @param id word identifier
 	 * @param request new word data
 	 * @return 204 on success, 400 when the payload is invalid or the word type
-	 *         does not exist, or 404 when the word does not belong to the
-	 *         current user
+	 *         does not exist, or 404 when the word does not belong to the user
 	 */
 	@PutMapping("/{id}")
 	public ResponseEntity<Void> update(
-			@CurrentUser long uid,
+			@UserId long uid,
 			@PathVariable long id,
 			@Valid @RequestBody WordRequestDTO request) {
 		log.info("Word update received: uid='{}', id='{}', word='{}', translation='{}', wordTypeId='{}'",
@@ -118,14 +117,14 @@ public class WordFactoryController {
 	/**
 	 * Deletes a word owned by the authenticated user.
 	 *
-	 * @param uid local user id resolved from the access token
+	 * @param uid IAM user id from the access token
 	 * @param id word identifier
 	 * @return 204 on success, or 404 when the word does not exist or belongs to
 	 *         another user
 	 */
 	@DeleteMapping("/{id}")
 	public ResponseEntity<Void> delete(
-			@CurrentUser long uid,
+			@UserId long uid,
 			@PathVariable long id) {
 		log.info("Word delete received: uid='{}', id='{}'", uid, id);
 

@@ -36,15 +36,15 @@ class WordFactoryServiceTest {
 			wordFactoryRepository, wordSearchRepository, wordTypesRepository);
 
 	@Test
-	void addsAWordForTheCurrentUser() {
+	void addsAWordForTheUser() {
 		service.add(USER_ID, REQUEST);
 
-		verify(wordFactoryRepository).save(USER_ID, "hello", "hola", WORD_TYPE_ID);
+		verify(wordFactoryRepository).insert(USER_ID, "hello", "hola", WORD_TYPE_ID);
 	}
 
 	@Test
-	void readsAWordScopedToTheCurrentUser() {
-		when(wordSearchRepository.findById(USER_ID, WORD_ID)).thenReturn(Optional.of(ENTRY));
+	void readsAWordScopedToTheUser() {
+		when(wordSearchRepository.find(USER_ID, WORD_ID)).thenReturn(Optional.of(ENTRY));
 
 		assertEquals(ENTRY, service.get(USER_ID, WORD_ID));
 	}
@@ -86,7 +86,7 @@ class WordFactoryServiceTest {
 	}
 
 	@Test
-	void deletesAWordScopedToTheCurrentUser() {
+	void deletesAWordScopedToTheUser() {
 		when(wordSearchRepository.exists(USER_ID, WORD_ID)).thenReturn(true);
 
 		service.delete(USER_ID, WORD_ID);

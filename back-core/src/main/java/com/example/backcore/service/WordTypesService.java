@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
  * Business logic for the shared word-type catalogue.
  *
  * <p>Word types are common to all users; authorization for changing them is
- * enforced by the security configuration and the controller.
+ * enforced by the security configuration.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class WordTypesService {
 	 * @param request word type to create
 	 */
 	public void add(WordTypeRequestDTO request) {
-		wordTypesRepository.save(request.getWordType().trim());
+		wordTypesRepository.insert(request.getWordType().trim());
 	}
 
 	/**

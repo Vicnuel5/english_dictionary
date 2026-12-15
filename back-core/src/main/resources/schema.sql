@@ -3,11 +3,9 @@ CREATE TABLE IF NOT EXISTS word_types (
     word_type VARCHAR(64) UNIQUE NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS users (
-    id BIGSERIAL PRIMARY KEY,
-    keycloak_id VARCHAR(255) NOT NULL UNIQUE
-);
-
+-- user_id references identity.user_id in the IAM database. Cross-database
+-- foreign keys are not possible, so IAM owns the identity and this table only
+-- stores the sequential id carried by the access token.
 CREATE TABLE IF NOT EXISTS dictionary (
     id BIGSERIAL PRIMARY KEY,
     word TEXT NOT NULL,
@@ -15,8 +13,7 @@ CREATE TABLE IF NOT EXISTS dictionary (
     word_type_id SMALLINT NOT NULL,
     user_id BIGINT NOT NULL,
 
-    FOREIGN KEY (word_type_id) REFERENCES word_types(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (word_type_id) REFERENCES word_types(id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_dictionary_user_id

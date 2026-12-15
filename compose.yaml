@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
 
     environment:
-      POSTGRES_DB: english_dictionary_db
+      POSTGRES_DB: core
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
 
@@ -20,7 +20,7 @@ services:
     container_name: keycloak
     restart: unless-stopped
 
-    command: start-dev; bootstrap-admin;
+    command: start-dev
 
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -36,6 +36,12 @@ services:
 
     depends_on:
       - postgres
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      - ./deploy/keycloak/plugin.jar:/opt/keycloak/providers/plugin.jar
 
 volumes:
   postgres_data:

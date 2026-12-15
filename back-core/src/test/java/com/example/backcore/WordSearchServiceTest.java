@@ -21,7 +21,7 @@ class WordSearchServiceTest {
 	private final WordSearchService service = new WordSearchService(wordSearchRepository);
 
 	@Test
-	void searchesOnlyTheCurrentUsersWords() {
+	void searchesOnlyTheUsersWords() {
 		when(wordSearchRepository.countAll(USER_ID)).thenReturn(0L);
 		when(wordSearchRepository.findAll(USER_ID, 20, 0)).thenReturn(List.of());
 

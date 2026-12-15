@@ -1,9 +1,9 @@
 package com.example.backcore.controller;
 
+import com.example.backcore.config.web.UserId;
 import com.example.backcore.dto.SearchRequestDTO;
 import com.example.backcore.dto.WordResponseDTO;
 import com.example.backcore.dto.SerachResponseDTO;
-import com.example.backcore.security.CurrentUser;
 import com.example.backcore.service.WordSearchService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,15 +36,15 @@ public class WordSearchController {
 	 * zero or greater and {@code size} between 1 and 100. Results never include
 	 * words owned by another user.
 	 *
-	 * @param userId local user id resolved from the access token
+	 * @param uid IAM user id from the access token
 	 * @param request search filter and pagination
 	 * @return a page with the matching words and its pagination metadata
 	 */
 	@PostMapping
 	public SerachResponseDTO<WordResponseDTO> search(
-			@CurrentUser long userId,
+			@UserId long uid,
 			@Valid @RequestBody SearchRequestDTO request) {
-		return wordSearchService.search(userId, request);
+		return wordSearchService.search(uid, request);
 	}
 
 }

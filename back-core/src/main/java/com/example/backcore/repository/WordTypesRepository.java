@@ -11,76 +11,13 @@ import org.springframework.stereotype.Repository;
  *
  * <p>Word types are not scoped to a user; they are shared by every dictionary
  * entry. Authorization for changing them is enforced by the security
- * configuration and the controller.
+ * configuration.
  */
 @Repository
 @RequiredArgsConstructor
 public class WordTypesRepository {
 
 	private final JdbcClient jdbcClient;
-
-	/**
-	 * Inserts a word type.
-	 *
-	 * @param wordType name of the word type
-	 */
-	public void save(String wordType) {
-		jdbcClient.sql("""
-				INSERT INTO word_types (word_type)
-				VALUES (:wordType)
-				""")
-				.param("wordType", wordType)
-				.update();
-	}
-
-	/**
-	 * Updates the name of an existing word type.
-	 *
-	 * @param id word type identifier
-	 * @param wordType new name
-	 */
-	public void update(short id, String wordType) {
-		jdbcClient.sql("""
-				UPDATE word_types
-				SET word_type = :wordType
-				WHERE id = :id
-				""")
-				.param("wordType", wordType)
-				.param("id", id)
-				.update();
-	}
-
-	/**
-	 * Deletes a word type.
-	 *
-	 * @param id word type identifier
-	 */
-	public void delete(short id) {
-		jdbcClient.sql("""
-				DELETE FROM word_types
-				WHERE id = :id
-				""")
-				.param("id", id)
-				.update();
-	}
-
-
-	/**
-	 * Returns all word types ordered by name.
-	 *
-	 * @return every word type
-	 */
-	public List<WordTypeResponseDTO> findAll() {
-		return jdbcClient.sql("""
-				SELECT id, word_type
-				FROM word_types
-				ORDER BY word_type
-				""")
-				.query((rs, rowNum) -> new WordTypeResponseDTO(
-						rs.getShort("id"),
-						rs.getString("word_type")))
-				.list();
-	}
 
 	/**
 	 * Checks whether a word type exists.
@@ -139,5 +76,65 @@ public class WordTypesRepository {
 				.single();
 	}
 
+	/**
+	 * Returns all word types ordered by name.
+	 *
+	 * @return every word type
+	 */
+	public List<WordTypeResponseDTO> findAll() {
+		return jdbcClient.sql("""
+				SELECT id, word_type
+				FROM word_types
+				ORDER BY word_type
+				""")
+				.query((rs, rowNum) -> new WordTypeResponseDTO(
+						rs.getShort("id"),
+						rs.getString("word_type")))
+				.list();
+	}
 
+	/**
+	 * Inserts a word type.
+	 *
+	 * @param wordType name of the word type
+	 */
+	public void insert(String wordType) {
+		jdbcClient.sql("""
+				INSERT INTO word_types (word_type)
+				VALUES (:wordType)
+				""")
+				.param("wordType", wordType)
+				.update();
+	}
+
+	/**
+	 * Updates the name of an existing word type.
+	 *
+	 * @param id word type identifier
+	 * @param wordType new name
+	 */
+	public void update(short id, String wordType) {
+		jdbcClient.sql("""
+				UPDATE word_types
+				SET word_type = :wordType
+				WHERE id = :id
+				""")
+				.param("wordType", wordType)
+				.param("id", id)
+				.update();
+	}
+
+	/**
+	 * Deletes a word type.
+	 *
+	 * @param id word type identifier
+	 */
+	public void delete(short id) {
+		jdbcClient.sql("""
+				DELETE FROM word_types
+				WHERE id = :id
+				""")
+				.param("id", id)
+				.update();
+	}
 }

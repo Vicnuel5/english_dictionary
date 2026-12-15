@@ -1,21 +1,16 @@
-package com.example.backcore.config;
+package com.example.backcore.config.security;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -27,8 +22,14 @@ import org.springframework.security.web.SecurityFilterChain;
  */
 @Configuration
 @EnableWebSecurity
-public class SecurityConfig {
+public class SecurityConfigurer {
 
+	/**
+	 * Configures the stateless filter chain: validates Keycloak access tokens
+	 * and authorizes each endpoint by realm role. Roles from
+	 * {@code realm_access.roles} are mapped to {@code ROLE_*} authorities by
+	 * the JWT converter configured in {@code application.properties}.
+	 */
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http
@@ -40,37 +41,11 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/word-types", "/api/word-types/**").hasAnyRole("user", "linguist")
 				.requestMatchers("/api/word-types", "/api/word-types/**").hasRole("linguist")
 				.requestMatchers("/api/word-factory", "/api/word-factory/**").hasRole("user")
-				.requestMatchers("/api/word-search", "/api/word-search/**").hasRole("user")			
+				.requestMatchers("/api/word-search", "/api/word-search/**").hasRole("user")
 				.anyRequest().denyAll())
-			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+			.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
 
 		return http.build();
-	}
-
-	/**
-	 * Maps Keycloak realm roles (`realm_access.roles`) to Spring Security
-	 * authorities with the conventional `ROLE_` prefix.
-	 */
-	private JwtAuthenticationConverter jwtAuthenticationConverter() {
-		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-		converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-			Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
-			if (realmAccess == null) {
-				return List.of();
-			}
-
-			Object roles = realmAccess.get("roles");
-			if (!(roles instanceof Collection<?> roleNames)) {
-				return List.of();
-			}
-
-			return roleNames.stream()
-					.filter(String.class::isInstance)
-					.map(String.class::cast)
-					.<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-					.toList();
-		});
-		return converter;
 	}
 
 	/**

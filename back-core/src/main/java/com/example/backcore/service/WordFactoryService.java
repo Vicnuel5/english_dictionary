@@ -13,9 +13,9 @@ import org.springframework.stereotype.Service;
  * Business logic for creating, editing, reading and deleting the words owned
  * by a user.
  *
- * <p>Every operation receives the local user id resolved from the access token
- * and delegates to the user-scoped repository methods, so a user cannot read
- * or modify another user's words.
+ * <p>Every operation receives the IAM user id carried by the access token and
+ * delegates to the user-scoped repository methods, so a user cannot read or
+ * modify another user's words.
  */
 @Service
 @RequiredArgsConstructor
@@ -28,13 +28,13 @@ public class WordFactoryService {
 	/**
 	 * Returns a word owned by the given user.
 	 *
-	 * @param userId local user id resolved from the access token
+	 * @param userId IAM user id from the access token
 	 * @param wordId word identifier
 	 * @return the requested word
 	 * @throws NoSuchElementException if the word does not exist for the user
 	 */
 	public WordResponseDTO get(long userId, long wordId) {
-		return wordSearchRepository.findById(userId, wordId)
+		return wordSearchRepository.find(userId, wordId)
 				.orElseThrow(() -> new NoSuchElementException("Word not found."));
 	}
 
@@ -43,11 +43,11 @@ public class WordFactoryService {
 	 *
 	 * <p>The word and translation are trimmed before they are stored.
 	 *
-	 * @param userId local user id resolved from the access token
+	 * @param userId IAM user id from the access token
 	 * @param request word data to store
 	 */
 	public void add(long userId, WordRequestDTO request) {
-		wordFactoryRepository.save(
+		wordFactoryRepository.insert(
 				userId,
 				request.getWord().trim(),
 				request.getTranslation().trim(),
@@ -60,7 +60,7 @@ public class WordFactoryService {
 	 * <p>The word and translation are trimmed before they are stored. A word
 	 * that does not exist or belongs to another user is reported as not found.
 	 *
-	 * @param userId local user id resolved from the access token
+	 * @param userId IAM user id from the access token
 	 * @param wordId word identifier
 	 * @param request new word data
 	 * @throws NoSuchElementException if the word does not exist for the user
@@ -86,7 +86,7 @@ public class WordFactoryService {
 	/**
 	 * Deletes a word owned by the given user.
 	 *
-	 * @param userId local user id resolved from the access token
+	 * @param userId IAM user id from the access token
 	 * @param wordId word identifier
 	 * @throws NoSuchElementException if the word does not exist for the user
 	 */

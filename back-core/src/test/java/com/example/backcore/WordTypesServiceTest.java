@@ -39,7 +39,7 @@ class WordTypesServiceTest {
 	void trimsTheNameWhenAddingAWordType() {
 		service.add(new WordTypeRequestDTO("  noun  "));
 
-		verify(wordTypesRepository).save("noun");
+		verify(wordTypesRepository).insert("noun");
 	}
 
 	@Test

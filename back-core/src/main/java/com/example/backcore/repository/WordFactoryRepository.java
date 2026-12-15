@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
  * JDBC writes for the dictionary rows owned by a user.
  *
  * <p>Every SQL statement binds {@code :userId} and filters by {@code user_id},
- * so writes can only affect the current user's rows.
+ * so writes can only affect the user's rows.
  */
 @Repository
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class WordFactoryRepository {
 	 * @param translation translation text
 	 * @param wordTypeId identifier of the word type
 	 */
-	public void save(long userId, String word, String translation, short wordTypeId) {
+	public void insert(long userId, String word, String translation, short wordTypeId) {
 		jdbcClient.sql("""
 				INSERT INTO dictionary (word, translation, word_type_id, user_id)
 				VALUES (:word, :translation, :wordTypeId, :userId)

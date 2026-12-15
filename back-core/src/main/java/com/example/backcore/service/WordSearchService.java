@@ -29,7 +29,7 @@ public class WordSearchService {
 	 * match. Pagination values are validated by {@link SearchRequestDTO} before
 	 * this method is called.
 	 *
-	 * @param userId local user id resolved from the access token
+	 * @param userId IAM user id from the access token
 	 * @param request search filter and pagination
 	 * @return a page with the matching words and its pagination metadata
 	 */

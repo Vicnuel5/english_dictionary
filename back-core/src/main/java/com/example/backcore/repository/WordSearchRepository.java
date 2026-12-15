@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
  * JDBC read queries over the dictionary rows owned by a user.
  *
  * <p>Every query binds {@code :userId} and filters by {@code user_id}, so reads
- * can only return the current user's rows. Methods are ordered from the
+ * can only return the user's rows. Methods are ordered from the
  * simplest query to the most complex one.
  */
 @Repository
@@ -49,7 +49,7 @@ public class WordSearchRepository {
 	 * @param wordId word identifier
 	 * @return the word, or empty when it does not exist for the user
 	 */
-	public Optional<WordResponseDTO> findById(long userId, long wordId) {
+	public Optional<WordResponseDTO> find(long userId, long wordId) {
 		return jdbcClient.sql("""
 				SELECT d.id, d.word, d.translation, d.word_type_id, wt.word_type
 				FROM dictionary d
