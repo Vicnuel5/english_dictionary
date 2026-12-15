@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,6 +16,7 @@ export class WordFactory implements OnInit {
   private readonly api = inject(DictionaryApi);
   private readonly notificationService = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly router = inject(Router);
 
   protected readonly word = signal('');
@@ -24,6 +26,19 @@ export class WordFactory implements OnInit {
   protected readonly typesLoading = signal(true);
   protected readonly wordId = signal<number | null>(null);
   protected readonly isEditing = computed(() => this.wordId() !== null);
+  protected readonly isCopying = signal(false);
+  protected readonly formTitle = computed(() => {
+    if (this.isCopying()) {
+      return 'Copy word';
+    }
+
+    return this.isEditing() ? 'Edit word' : 'Add word';
+  });
+  protected readonly formSubtitle = computed(() =>
+    this.isCopying()
+      ? 'Review the copied data and save it as a new word.'
+      : 'Enter the word, its translation and word type.',
+  );
   protected readonly wordLoading = signal(false);
   protected readonly loadError = signal(false);
   protected readonly saving = signal(false);
@@ -31,13 +46,15 @@ export class WordFactory implements OnInit {
   ngOnInit(): void {
     this.loadWordTypes();
 
-    const idParameter = this.route.snapshot.paramMap.get('id');
+    const copy = this.route.snapshot.data['copy'] === true;
+    const edit = this.route.snapshot.data['edit'] === true;
+    this.isCopying.set(copy);
 
-    if (idParameter !== null) {
-      const id = Number(idParameter);
+    if (copy || edit) {
+      const id = this.wordIdFromNavigationState();
 
-      if (Number.isInteger(id) && id > 0) {
-        this.loadWord(id);
+      if (id !== null) {
+        this.loadWord(id, copy);
       } else {
         this.loadError.set(true);
         this.notificationService.error('Word not found.');
@@ -89,7 +106,12 @@ export class WordFactory implements OnInit {
 
         if (id === null) {
           this.notificationService.success('Word added.');
-          this.resetForm();
+
+          if (this.isCopying()) {
+            this.router.navigate(['/word-search']);
+          } else {
+            this.resetForm();
+          }
         } else {
           this.notificationService.success('Word updated.');
           this.router.navigate(['/word-search']);
@@ -107,8 +129,25 @@ export class WordFactory implements OnInit {
     this.router.navigate(['/word-search']);
   }
 
-  private loadWord(id: number): void {
-    this.wordId.set(id);
+  private wordIdFromNavigationState(): number | null {
+    const state = this.location.getState();
+
+    if (state === null || typeof state !== 'object' || !('wordId' in state)) {
+      return null;
+    }
+
+    const wordId = (state as { wordId?: unknown }).wordId;
+
+    return typeof wordId === 'number' && Number.isInteger(wordId) && wordId > 0
+      ? wordId
+      : null;
+  }
+
+  private loadWord(id: number, copy: boolean): void {
+    if (!copy) {
+      this.wordId.set(id);
+    }
+
     this.wordLoading.set(true);
     this.loadError.set(false);
 

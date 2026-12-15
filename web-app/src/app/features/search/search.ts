@@ -66,12 +66,20 @@ export class Search implements OnInit {
     this.executeSearch(this.submittedQuery(), 0);
   }
 
+  protected copyWord(entry: DictionaryEntry): void {
+    if (this.deletingId() !== null) {
+      return;
+    }
+
+    this.router.navigate(['/word-factory/copy'], { state: { wordId: entry.id } });
+  }
+
   protected editWord(entry: DictionaryEntry): void {
     if (this.deletingId() !== null) {
       return;
     }
 
-    this.router.navigate(['/word-factory', entry.id]);
+    this.router.navigate(['/word-factory/edit'], { state: { wordId: entry.id } });
   }
 
   protected deleteWord(entry: DictionaryEntry): void {

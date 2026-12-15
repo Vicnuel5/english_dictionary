@@ -29,9 +29,18 @@ export const routes: Routes = [
       import('./features/word-factory/word-factory').then((m) => m.WordFactory),
   },
   {
-    path: 'word-factory/:id',
+    path: 'word-factory/edit',
     title: 'Edit word · English Dictionary',
     canActivate: [roleGuard('user')],
+    data: { edit: true },
+    loadComponent: () =>
+      import('./features/word-factory/word-factory').then((m) => m.WordFactory),
+  },
+  {
+    path: 'word-factory/copy',
+    title: 'Copy word · English Dictionary',
+    canActivate: [roleGuard('user')],
+    data: { copy: true },
     loadComponent: () =>
       import('./features/word-factory/word-factory').then((m) => m.WordFactory),
   },

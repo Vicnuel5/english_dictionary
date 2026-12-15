@@ -1,13 +1,8 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import {
-  ActivatedRoute,
-  convertToParamMap,
-  ParamMap,
-  provideRouter,
-  Router,
-} from '@angular/router';
+import { ActivatedRoute, Data, provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { NotificationService } from '../../core/services/notification';
 import { WordFactory } from './word-factory';
@@ -28,10 +23,12 @@ const savedWord = {
 describe('WordFactory', () => {
   let http: HttpTestingController;
   let notifications: NotificationService;
-  let route: { snapshot: { paramMap: ParamMap } };
+  let route: { snapshot: { data: Data } };
+  let locationState: unknown;
 
   beforeEach(async () => {
-    route = { snapshot: { paramMap: convertToParamMap({}) } };
+    route = { snapshot: { data: {} } };
+    locationState = null;
 
     await TestBed.configureTestingModule({
       imports: [WordFactory],
@@ -40,6 +37,7 @@ describe('WordFactory', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: route },
+        { provide: Location, useValue: { getState: () => locationState } },
       ],
     }).compileComponents();
 
@@ -188,7 +186,8 @@ describe('WordFactory', () => {
   });
 
   it('should prefill the form when editing a saved word', async () => {
-    route.snapshot.paramMap = convertToParamMap({ id: '3' });
+    route.snapshot.data = { edit: true };
+    locationState = { wordId: 3 };
 
     const fixture = TestBed.createComponent(WordFactory);
     await fixture.whenStable();
@@ -212,8 +211,57 @@ describe('WordFactory', () => {
     expect(compiled.querySelector('.secondary')?.textContent).toContain('Cancel');
   });
 
+  it('should prefill the form in copy mode and create a new word when submitted', async () => {
+    route.snapshot.data = { copy: true };
+    locationState = { wordId: 3 };
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(WordFactory);
+    await fixture.whenStable();
+
+    http.expectOne('/api/word-types').flush(wordTypeOptions);
+    http.expectOne('/api/word-factory/3').flush(savedWord);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.title')?.textContent).toContain('Copy word');
+    expect(compiled.querySelector('.subtitle')?.textContent).toContain(
+      'Review the copied data and save it as a new word.',
+    );
+    expect(compiled.querySelector<HTMLInputElement>('#word')!.value).toBe('apple');
+    expect(compiled.querySelector<HTMLInputElement>('#translation')!.value).toBe('manzana');
+    expect(compiled.querySelector<HTMLSelectElement>('#wordType')!.value).toBe('2');
+    expect(compiled.querySelector('.secondary')?.textContent).toContain('Cancel');
+
+    compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const request = http.expectOne('/api/word-factory');
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      word: 'apple',
+      translation: 'manzana',
+      wordTypeId: 2,
+    });
+
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(notifications.notifications()).toContainEqual(
+      expect.objectContaining({ type: 'success', message: 'Word added.' }),
+    );
+    expect(navigate).toHaveBeenCalledWith(['/word-search']);
+  });
+
   it('should update the edited word and navigate back to search', async () => {
-    route.snapshot.paramMap = convertToParamMap({ id: '3' });
+    route.snapshot.data = { edit: true };
+    locationState = { wordId: 3 };
 
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -262,7 +310,8 @@ describe('WordFactory', () => {
   });
 
   it('should show an error when the word to edit cannot be loaded', async () => {
-    route.snapshot.paramMap = convertToParamMap({ id: '99' });
+    route.snapshot.data = { edit: true };
+    locationState = { wordId: 99 };
 
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -287,6 +336,37 @@ describe('WordFactory', () => {
     expect(notifications.notifications()).toContainEqual(
       expect.objectContaining({ type: 'error', message: 'Word not found.' }),
     );
+
+    compiled.querySelector<HTMLButtonElement>('.secondary')!.click();
+
+    expect(navigate).toHaveBeenCalledWith(['/word-search']);
+  });
+
+  it('should show an error when edit mode has no word id in navigation state', async () => {
+    route.snapshot.data = { edit: true };
+    locationState = {};
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(WordFactory);
+    await fixture.whenStable();
+
+    http.expectOne('/api/word-types').flush(wordTypeOptions);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.subtitle')?.textContent).toContain(
+      'The word could not be loaded.',
+    );
+    expect(compiled.querySelector('form')).toBeNull();
+    expect(notifications.notifications()).toContainEqual(
+      expect.objectContaining({ type: 'error', message: 'Word not found.' }),
+    );
+    http.expectNone((req) => req.url.startsWith('/api/word-factory/'));
 
     compiled.querySelector<HTMLButtonElement>('.secondary')!.click();
 

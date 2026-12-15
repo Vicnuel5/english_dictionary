@@ -83,9 +83,12 @@
 
 .column-word,
 .column-translation,
-.column-type,
+.column-type {
+  width: 24%;
+}
+
 .column-actions {
-  width: 25%;
+  width: 28%;
 }
 
 .results th {
@@ -203,9 +206,28 @@
     width: 100%;
   }
 
+  .column-word,
+  .column-translation,
+  .column-type {
+    width: 22%;
+  }
+
+  .column-actions {
+    width: 34%;
+  }
+
   .results th,
   .results td {
     padding-left: 0.25rem;
     padding-right: 0.25rem;
+  }
+
+  .action {
+    width: 28px;
+    height: 28px;
+  }
+
+  .action + .action {
+    margin-left: 0.125rem;
   }
 }

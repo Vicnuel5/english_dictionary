@@ -110,11 +110,13 @@ describe('Search', () => {
     expect(rows[0].textContent).toContain('noun');
     expect(rows[1].textContent).toContain('application');
     const firstRowActions = rows[0].querySelectorAll<HTMLButtonElement>('.action');
-    expect(firstRowActions.length).toBe(2);
-    expect(firstRowActions[0].getAttribute('aria-label')).toBe('Edit apple');
+    expect(firstRowActions.length).toBe(3);
+    expect(firstRowActions[0].getAttribute('aria-label')).toBe('Copy apple');
     expect(firstRowActions[0].querySelector('svg')).toBeTruthy();
-    expect(firstRowActions[1].getAttribute('aria-label')).toBe('Delete apple');
+    expect(firstRowActions[1].getAttribute('aria-label')).toBe('Edit apple');
     expect(firstRowActions[1].querySelector('svg')).toBeTruthy();
+    expect(firstRowActions[2].getAttribute('aria-label')).toBe('Delete apple');
+    expect(firstRowActions[2].querySelector('svg')).toBeTruthy();
     expect(compiled.querySelector('.summary')?.textContent).toContain('Showing 1–20 of 45');
     expect(
       Array.from(compiled.querySelectorAll<HTMLButtonElement>('.page-number')).map((button) =>
@@ -290,6 +292,29 @@ describe('Search', () => {
     expect(pageSize.value).toBe('50');
   });
 
+  it('should navigate to the copy view when copying a word', async () => {
+    const fixture = TestBed.createComponent(Search);
+    await fixture.whenStable();
+
+    http
+      .expectOne((req) => req.url === '/api/word-search')
+      .flush(pageResponse(wordEntries, 0, 20, 45));
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    compiled.querySelector<HTMLButtonElement>('tbody tr [aria-label="Copy apple"]')!.click();
+
+    expect(navigate).toHaveBeenCalledWith(['/word-factory/copy'], {
+      state: { wordId: 1 },
+    });
+    http.expectNone('/api/word-types');
+  });
+
   it('should navigate to the word factory when editing a word', async () => {
     const fixture = TestBed.createComponent(Search);
     await fixture.whenStable();
@@ -305,9 +330,11 @@ describe('Search', () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const compiled = fixture.nativeElement as HTMLElement;
 
-    compiled.querySelector<HTMLButtonElement>('tbody tr .action')!.click();
+    compiled.querySelector<HTMLButtonElement>('tbody tr [aria-label="Edit apple"]')!.click();
 
-    expect(navigate).toHaveBeenCalledWith(['/word-factory', 1]);
+    expect(navigate).toHaveBeenCalledWith(['/word-factory/edit'], {
+      state: { wordId: 1 },
+    });
     http.expectNone('/api/word-types');
   });
 

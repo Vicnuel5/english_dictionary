@@ -54,6 +54,20 @@
                     class="action"
                     type="button"
                     [disabled]="deletingId() !== null"
+                    [attr.aria-label]="'Copy ' + entry.word"
+                    [attr.title]="'Copy ' + entry.word"
+                    (click)="copyWord(entry)"
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path
+                        d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    class="action"
+                    type="button"
+                    [disabled]="deletingId() !== null"
                     [attr.aria-label]="'Edit ' + entry.word"
                     [attr.title]="'Edit ' + entry.word"
                     (click)="editWord(entry)"
